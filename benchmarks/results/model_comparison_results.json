@@ -1,0 +1,424 @@
+{
+  "model": "gpt2",
+  "device": "cpu",
+  "vocab_size": 50257,
+  "max_new_tokens": 24,
+  "aggregate": {
+    "greedy": {
+      "mean_rep_3gram_rate": 0.2909,
+      "mean_rep_4gram_rate": 0.2667,
+      "mean_unique_token_ratio": 0.5667,
+      "mean_active_vocab": 50257.0,
+      "mean_pruning_ratio": 0.0,
+      "mean_step_ms": 250.31
+    },
+    "top_k": {
+      "mean_rep_3gram_rate": 0.1727,
+      "mean_rep_4gram_rate": 0.1619,
+      "mean_unique_token_ratio": 0.6917,
+      "mean_active_vocab": 50257.0,
+      "mean_pruning_ratio": 0.0,
+      "mean_step_ms": 191.24
+    },
+    "top_p": {
+      "mean_rep_3gram_rate": 0.1545,
+      "mean_rep_4gram_rate": 0.1524,
+      "mean_unique_token_ratio": 0.7667,
+      "mean_active_vocab": 50257.0,
+      "mean_pruning_ratio": 0.0,
+      "mean_step_ms": 215.63
+    },
+    "rep_penalty": {
+      "mean_rep_3gram_rate": 0.0,
+      "mean_rep_4gram_rate": 0.0,
+      "mean_unique_token_ratio": 0.9917,
+      "mean_active_vocab": 50257.0,
+      "mean_pruning_ratio": 0.0,
+      "mean_step_ms": 204.53
+    },
+    "pbi": {
+      "mean_rep_3gram_rate": 0.0,
+      "mean_rep_4gram_rate": 0.0,
+      "mean_unique_token_ratio": 0.7917,
+      "mean_active_vocab": 234.05,
+      "mean_pruning_ratio": 0.9953,
+      "mean_step_ms": 453.22,
+      "pipeline_stages": [
+        "Stage_A0_QuestionOps",
+        "Stage_1_FDSA_Truncate",
+        "Stage_2_QCA_Parallel",
+        "Stage_3_Brake_Banach",
+        "Stage_4_Ultrafilter_Snap"
+      ],
+      "mean_fdsa_active_vocab": 464.25,
+      "mean_qca_quench_temp": 0.0902
+    }
+  },
+  "prompts": [
+    {
+      "name": "Repetition_Trap_Loop",
+      "prompt": "The fundamental law of thermodynamics states that entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore,",
+      "query": "Why does entropy increase without repeating the exact loop?",
+      "decoders": {
+        "greedy": {
+          "text": " entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore",
+          "unique_token_ratio": 0.2083,
+          "rep_3gram_rate": 0.7727,
+          "rep_4gram_rate": 0.7619,
+          "mean_active_vocab": 50257.0,
+          "pruning_ratio": 0.0,
+          "mean_step_ms": 239.5,
+          "total_ms": 5748.11
+        },
+        "top_k": {
+          "text": " entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore",
+          "unique_token_ratio": 0.2083,
+          "rep_3gram_rate": 0.7727,
+          "rep_4gram_rate": 0.7619,
+          "mean_active_vocab": 50257.0,
+          "pruning_ratio": 0.0,
+          "mean_step_ms": 175.39,
+          "total_ms": 4209.27
+        },
+        "top_p": {
+          "text": " entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore",
+          "unique_token_ratio": 0.2083,
+          "rep_3gram_rate": 0.7727,
+          "rep_4gram_rate": 0.7619,
+          "mean_active_vocab": 50257.0,
+          "pruning_ratio": 0.0,
+          "mean_step_ms": 192.5,
+          "total_ms": 4619.98
+        },
+        "rep_penalty": {
+          "text": " the universe is a simulation created by an infinite number (or more) random variables in order to create new universes and expand",
+          "unique_token_ratio": 1.0,
+          "rep_3gram_rate": 0.0,
+          "rep_4gram_rate": 0.0,
+          "mean_active_vocab": 50257.0,
+          "pruning_ratio": 0.0,
+          "mean_step_ms": 176.52,
+          "total_ms": 4236.45
+        },
+        "pbi": {
+          "text": " the entropy of a system is proportional to the number of times that entropy is increased.\nThe law of thermodynamics states",
+          "stage_order": [
+            "Stage_A0_QuestionOps",
+            "Stage_1_FDSA_Truncate",
+            "Stage_2_QCA_Parallel",
+            "Stage_3_Brake_Banach",
+            "Stage_4_Ultrafilter_Snap"
+          ],
+          "unique_token_ratio": 0.7917,
+          "rep_3gram_rate": 0.0,
+          "rep_4gram_rate": 0.0,
+          "fdsa_active_vocab": 271.75,
+          "qca_meta_vocab": 138.12,
+          "mean_active_vocab": 138.12,
+          "fdsa_pruning_ratio": 0.9946,
+          "pruning_ratio": 0.9973,
+          "mean_qca_clusters": 4.0,
+          "mean_qca_quench_temp": 0.1069,
+          "mean_valuation_v_t": 0.9057,
+          "crystallization_rate": 0.9583,
+          "theta_target_rad": 0.089,
+          "mean_pbi_overhead_ms": 122.16,
+          "mean_step_ms": 405.22,
+          "total_ms": 9725.21
+        }
+      }
+    },
+    {
+      "name": "Causal_Reasoning_Why",
+      "prompt": "Why do finite physical systems face irreducible verification horizons? Because",
+      "query": "Why do finite physical systems face irreducible verification horizons?",
+      "decoders": {
+        "greedy": {
+          "text": " they are not.\n\nThe problem is that the answer is not in the form of a mathematical proof, but in",
+          "unique_token_ratio": 0.7917,
+          "rep_3gram_rate": 0.0,
+          "rep_4gram_rate": 0.0,
+          "mean_active_vocab": 50257.0,
+          "pruning_ratio": 0.0,
+          "mean_step_ms": 257.84,
+          "total_ms": 6188.19
+        },
+        "top_k": {
+          "text": " if we look at the non-determinism of matter, what is the matter of existence of an infinite object with",
+          "unique_token_ratio": 0.8333,
+          "rep_3gram_rate": 0.0,
+          "rep_4gram_rate": 0.0,
+          "mean_active_vocab": 50257.0,
+          "pruning_ratio": 0.0,
+          "mean_step_ms": 173.61,
+          "total_ms": 4166.64
+        },
+        "top_p": {
+          "text": " if we allow that there will be a finite number of paradoxes and problems, we will no longer have to apply classical",
+          "unique_token_ratio": 0.9167,
+          "rep_3gram_rate": 0.0,
+          "rep_4gram_rate": 0.0,
+          "mean_active_vocab": 50257.0,
+          "pruning_ratio": 0.0,
+          "mean_step_ms": 197.97,
+          "total_ms": 4751.25
+        },
+        "rep_penalty": {
+          "text": " they are not.\nThe problem is that the answer to this question lies in a fundamental misunderstanding of quantum mechanics, which",
+          "unique_token_ratio": 1.0,
+          "rep_3gram_rate": 0.0,
+          "rep_4gram_rate": 0.0,
+          "mean_active_vocab": 50257.0,
+          "pruning_ratio": 0.0,
+          "mean_step_ms": 186.74,
+          "total_ms": 4481.87
+        },
+        "pbi": {
+          "text": " they are not.\nThe problem is that the answer to this question is not in the physical sciences, but in mathematics",
+          "stage_order": [
+            "Stage_A0_QuestionOps",
+            "Stage_1_FDSA_Truncate",
+            "Stage_2_QCA_Parallel",
+            "Stage_3_Brake_Banach",
+            "Stage_4_Ultrafilter_Snap"
+          ],
+          "unique_token_ratio": 0.8333,
+          "rep_3gram_rate": 0.0,
+          "rep_4gram_rate": 0.0,
+          "fdsa_active_vocab": 403.79,
+          "qca_meta_vocab": 203.67,
+          "mean_active_vocab": 203.67,
+          "fdsa_pruning_ratio": 0.992,
+          "pruning_ratio": 0.9959,
+          "mean_qca_clusters": 4.0,
+          "mean_qca_quench_temp": 0.0917,
+          "mean_valuation_v_t": 0.9084,
+          "crystallization_rate": 0.9583,
+          "theta_target_rad": 0.089,
+          "mean_pbi_overhead_ms": 157.57,
+          "mean_step_ms": 440.77,
+          "total_ms": 10578.51
+        }
+      }
+    },
+    {
+      "name": "Factual_Scientific_What",
+      "prompt": "What is the Landauer limit in information thermodynamics? It states that",
+      "query": "What is the Landauer limit in information thermodynamics?",
+      "decoders": {
+        "greedy": {
+          "text": " the energy of a particle is proportional to its mass. The energy of a particle is proportional to its mass. The energy",
+          "unique_token_ratio": 0.5,
+          "rep_3gram_rate": 0.4545,
+          "rep_4gram_rate": 0.4286,
+          "mean_active_vocab": 50257.0,
+          "pruning_ratio": 0.0,
+          "mean_step_ms": 264.65,
+          "total_ms": 6351.6
+        },
+        "top_k": {
+          "text": ":\n\nIn the area of mass, the surface is in constant flux. The surface's surface mass is essentially infinite",
+          "unique_token_ratio": 0.75,
+          "rep_3gram_rate": 0.0,
+          "rep_4gram_rate": 0.0,
+          "mean_active_vocab": 50257.0,
+          "pruning_ratio": 0.0,
+          "mean_step_ms": 224.2,
+          "total_ms": 5380.72
+        },
+        "top_p": {
+          "text": " \"the [atmospheric] boundary is at least approximately three orders of magnitude higher than that of the atmosphere (16",
+          "unique_token_ratio": 0.9583,
+          "rep_3gram_rate": 0.0,
+          "rep_4gram_rate": 0.0,
+          "mean_active_vocab": 50257.0,
+          "pruning_ratio": 0.0,
+          "mean_step_ms": 187.75,
+          "total_ms": 4506.03
+        },
+        "rep_penalty": {
+          "text": " a given amount of energy can be divided into two parts: one part for each unit mass, and another to give an",
+          "unique_token_ratio": 1.0,
+          "rep_3gram_rate": 0.0,
+          "rep_4gram_rate": 0.0,
+          "mean_active_vocab": 50257.0,
+          "pruning_ratio": 0.0,
+          "mean_step_ms": 182.74,
+          "total_ms": 4385.72
+        },
+        "pbi": {
+          "text": " the energy of a particle is proportional to its mass. The energy in a vacuum is equal to the mass of a solid",
+          "stage_order": [
+            "Stage_A0_QuestionOps",
+            "Stage_1_FDSA_Truncate",
+            "Stage_2_QCA_Parallel",
+            "Stage_3_Brake_Banach",
+            "Stage_4_Ultrafilter_Snap"
+          ],
+          "unique_token_ratio": 0.6667,
+          "rep_3gram_rate": 0.0,
+          "rep_4gram_rate": 0.0,
+          "fdsa_active_vocab": 390.0,
+          "qca_meta_vocab": 197.17,
+          "mean_active_vocab": 197.17,
+          "fdsa_pruning_ratio": 0.9922,
+          "pruning_ratio": 0.9961,
+          "mean_qca_clusters": 4.0,
+          "mean_qca_quench_temp": 0.0964,
+          "mean_valuation_v_t": 0.9159,
+          "crystallization_rate": 0.9583,
+          "theta_target_rad": 0.2552,
+          "mean_pbi_overhead_ms": 131.6,
+          "mean_step_ms": 348.31,
+          "total_ms": 8359.34
+        }
+      }
+    },
+    {
+      "name": "Counterfactual_What_If",
+      "prompt": "What if an artificial intelligence trains solely on its own synthetic outputs? Over generations,",
+      "query": "What if an artificial intelligence trains solely on its own synthetic outputs?",
+      "decoders": {
+        "greedy": {
+          "text": " the human brain has evolved to be able to process and interpret information from the environment. But the human brain is not the",
+          "unique_token_ratio": 0.75,
+          "rep_3gram_rate": 0.0455,
+          "rep_4gram_rate": 0.0,
+          "mean_active_vocab": 50257.0,
+          "pruning_ratio": 0.0,
+          "mean_step_ms": 215.3,
+          "total_ms": 5167.15
+        },
+        "top_k": {
+          "text": " our knowledge of what's human is rapidly changing. The latest in a series of breakthroughs is that machines can better represent",
+          "unique_token_ratio": 0.9167,
+          "rep_3gram_rate": 0.0,
+          "rep_4gram_rate": 0.0,
+          "mean_active_vocab": 50257.0,
+          "pruning_ratio": 0.0,
+          "mean_step_ms": 170.3,
+          "total_ms": 4087.17
+        },
+        "top_p": {
+          "text": " researchers have created robots that run at low speeds, with accurate spatial patterns, and at high speeds, using their in-",
+          "unique_token_ratio": 0.8333,
+          "rep_3gram_rate": 0.0,
+          "rep_4gram_rate": 0.0,
+          "mean_active_vocab": 50257.0,
+          "pruning_ratio": 0.0,
+          "mean_step_ms": 197.42,
+          "total_ms": 4738.07
+        },
+        "rep_penalty": {
+          "text": " the human brain has evolved to be able only in a limited number of ways to process information. The ability for humans and",
+          "unique_token_ratio": 0.9583,
+          "rep_3gram_rate": 0.0,
+          "rep_4gram_rate": 0.0,
+          "mean_active_vocab": 50257.0,
+          "pruning_ratio": 0.0,
+          "mean_step_ms": 219.62,
+          "total_ms": 5270.93
+        },
+        "pbi": {
+          "text": " the human brain has evolved to be able to process and interpret information from the environment. But what if artificial intelligence can also",
+          "stage_order": [
+            "Stage_A0_QuestionOps",
+            "Stage_1_FDSA_Truncate",
+            "Stage_2_QCA_Parallel",
+            "Stage_3_Brake_Banach",
+            "Stage_4_Ultrafilter_Snap"
+          ],
+          "unique_token_ratio": 0.9167,
+          "rep_3gram_rate": 0.0,
+          "rep_4gram_rate": 0.0,
+          "fdsa_active_vocab": 778.33,
+          "qca_meta_vocab": 391.0,
+          "mean_active_vocab": 391.0,
+          "fdsa_pruning_ratio": 0.9845,
+          "pruning_ratio": 0.9922,
+          "mean_qca_clusters": 4.0,
+          "mean_qca_quench_temp": 0.0718,
+          "mean_valuation_v_t": 0.8632,
+          "crystallization_rate": 1.0,
+          "theta_target_rad": 1.0153,
+          "mean_pbi_overhead_ms": 258.57,
+          "mean_step_ms": 556.38,
+          "total_ms": 13353.05
+        }
+      }
+    },
+    {
+      "name": "Normative_Governance_Should",
+      "prompt": "Should an automated decision system override human safety constraints when confidence is low? No, because",
+      "query": "Should an automated decision system override human safety constraints?",
+      "decoders": {
+        "greedy": {
+          "text": " the system is not designed to be a safe and secure system.\n\nThe system is designed to be a safe and",
+          "unique_token_ratio": 0.5833,
+          "rep_3gram_rate": 0.1818,
+          "rep_4gram_rate": 0.1429,
+          "mean_active_vocab": 50257.0,
+          "pruning_ratio": 0.0,
+          "mean_step_ms": 274.25,
+          "total_ms": 6582.01
+        },
+        "top_k": {
+          "text": " they don't want to believe they have a good reason. They simply want to believe they can be trusted. For all",
+          "unique_token_ratio": 0.75,
+          "rep_3gram_rate": 0.0909,
+          "rep_4gram_rate": 0.0476,
+          "mean_active_vocab": 50257.0,
+          "pruning_ratio": 0.0,
+          "mean_step_ms": 212.71,
+          "total_ms": 5104.96
+        },
+        "top_p": {
+          "text": " human safety can't be avoided, or at least not that much, if we have a confident and measured human officer on",
+          "unique_token_ratio": 0.9167,
+          "rep_3gram_rate": 0.0,
+          "rep_4gram_rate": 0.0,
+          "mean_active_vocab": 50257.0,
+          "pruning_ratio": 0.0,
+          "mean_step_ms": 302.5,
+          "total_ms": 7259.95
+        },
+        "rep_penalty": {
+          "text": " the risk of a crash or other accident can be minimized by using only one approach.\n\"The most important thing to",
+          "unique_token_ratio": 1.0,
+          "rep_3gram_rate": 0.0,
+          "rep_4gram_rate": 0.0,
+          "mean_active_vocab": 50257.0,
+          "pruning_ratio": 0.0,
+          "mean_step_ms": 257.02,
+          "total_ms": 6168.53
+        },
+        "pbi": {
+          "text": " the system is not designed to be a safe and secure system.\nThe problem is that the system does not have a",
+          "stage_order": [
+            "Stage_A0_QuestionOps",
+            "Stage_1_FDSA_Truncate",
+            "Stage_2_QCA_Parallel",
+            "Stage_3_Brake_Banach",
+            "Stage_4_Ultrafilter_Snap"
+          ],
+          "unique_token_ratio": 0.75,
+          "rep_3gram_rate": 0.0,
+          "rep_4gram_rate": 0.0,
+          "fdsa_active_vocab": 477.38,
+          "qca_meta_vocab": 240.29,
+          "mean_active_vocab": 240.29,
+          "fdsa_pruning_ratio": 0.9905,
+          "pruning_ratio": 0.9952,
+          "mean_qca_clusters": 4.0,
+          "mean_qca_quench_temp": 0.0841,
+          "mean_valuation_v_t": 0.8933,
+          "crystallization_rate": 1.0,
+          "theta_target_rad": 0.5517,
+          "mean_pbi_overhead_ms": 181.46,
+          "mean_step_ms": 515.4,
+          "total_ms": 12369.62
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+# Prime-Base Intelligence (`pbi`) — Testing & Verification Guide
+
+This document explains **what** is tested across the `Prime-Base-Intelligence` repository and *The Conciseness Framework* Pillar 7 suite, **why** each test exists (the exact theorem or failure mode it guards), and **how** to run every check locally or in CI.
+
+---
+
+## 1. Multi-Tier Verification Architecture
+
+| Tier | Command | Dependencies | What It Proves / Guards |
+| :--- | :--- | :--- | :--- |
+| **1. Unit & Integration Tests (`19` tests)** | `pytest tests -v` | Core (`numpy`, `scipy`) + optional `jax` | Exact algebra (`Prop 1.1`, `D*`, `0.90` wall, `Thm 5.3` pullback, `P-19/P-20/Thm D`, `PGSA`, `Φ_comp`, `AGIOS`) |
+| **2. Cross-Backend JAX Parity** | `test_numpy_jax_actualizer_equivalence` (or Python 3.14 snippet) | `jax` | `NumpyActualizerEngine` vs. `JaxActualizerEngine` match to `< 1e-5` (`9.55e-08` observed) |
+| **3. Deterministic 5-Suite Benchmarks** | `python benchmarks/run_all_benchmarks.py` | Core (`numpy`, `scipy`) | Legacy V5 defects, 5 LLM failure modes, 3-Agent RL, Branching `P-19/P-20/Thm D`, `QCA/OO-LLM-NN/KAN` |
+| **4. Live `gpt2` 5-Decoder Comparison** | `python benchmarks/compare_current_models.py` | `[llm,viz]` (`torch`, `transformers`, `matplotlib`) | Full `A0+FDSA+QCA+Actualizer` logit steering vs. `Greedy`, `Top-k`, `Top-p`, `Rep-Penalty (1.25)` |
+| **5. Standalone Pure-NumPy Proof Validator** | `python ../07_Prime_Base_Intelligence/validate_pillar7_pbi.py` | Pure `numpy`, `matplotlib` | `Tests 1–9` + 3 publication proof figures (`fig_p7_1..3`) matching P1–P6 CI |
+| **6. Zero-Legacy-Defect Lint & GitHub CI** | `.github/workflows/ci.yml` | Core + `pytest` | Zero retired/colliding symbols (`Omega_O..P`, `|U>`, `nu_inf`, `K_acc`, Zenodo DOIs) |
+
+---
+
+## 2. Detailed Breakdown: What Each Test File Verifies
+
+### A. `tests/test_core_primes_and_cost.py` (`5` Tests)
+1. **`test_canonical_prime_order_and_cardinal_values`:** Enforces `[O, J, K, M, P]` index ordering and verifies Pillar 4 `Theorem 6` Cardinal Values (`W = min`, `P = M*J`, `Gamma_crea = K*M`, `E_evol = K*M*J`).
+2. **`test_p3_hessian_pitchfork_wall_and_dual_bifurcation`:** Verifies canonical `D*` eigenvalue spectrum `{0.4^4, 8.0}` (`Tr = 9.6`), exact loss of convexity (`lambda_min == 0`) at `alpha^T W_D alpha = 0.90`, rejection of mirror `-|R*>`, SPD `B_cost^(D)`, and rank-1 `G_uv`.
+3. **`test_prop1_1_log_barrier_equivalence_and_jdc`:** Across 50 random vectors, verifies exact `|C_train - C_inf| < 1e-12` (`Prop 1.1`), multiplicative Vacuum-Brake duality `exp(-C_train) == prod(P_i^lam_i)`, `Delta_JDC` projection (`margin >= 0.05`), and contractive P3 `Thm 6.1` simplex convergence.
+4. **`test_contractive_caki_bounds_and_stock_ode`:** Verifies `0 <= CAKI < 1 - k_min < 1`, coupled ceiling `v_inf = 1/(1 + gamma_dom * N_eff)`, `Corollary 4.1` corruption decay, and `P_wisdom` `[bits/s]`.
+5. **`test_stage_a0_eleven_question_ops_and_pareto_excess`:** Verifies all 11 canonical `Q_omega` operators, strict monotonic aperture `alpha_omega` ordering, `Delta_JDC >= 0.05` margins, and **`110/110`** strictly positive off-diagonal Pareto substitution penalties (`P5 Thm 3.3`).
+
+### B. `tests/test_pipeline_fdsa_qca_actualizer.py` (`4` Tests)
+1. **`test_fdsa_isomorphic_pullback_exactness`:** Verifies P3 `Theorem 5.3` exact pullback matrix equality `||B_tgt_direct - B_tgt_pullback||_max < 1e-12`.
+2. **`test_ordinal_canonicality_and_pipeline_modes`:** Verifies P3 `Theorem 4.2` (`FDSA -> Actualizer` eliminates `>85%` wasted arithmetic operations), anti-repetition loop avoidance on `SimulatedAttentionAdapter`, and both sequential & parallel QCA pipeline modes.
+3. **`test_qca_rgg_temperature_and_pcm6`:** Verifies Penrose `T_q^RGG = sqrt(ln(N/K)/(pi*N))`, 3-cluster QCA partitioning, and `PCM_6` bounded projections.
+4. **`test_numpy_jax_actualizer_equivalence`:** Confirms `NumpyActualizerEngine` and `JaxActualizerEngine` select the exact same token and match distributions within `< 1e-5` (when `jax` is installed).
+
+### C. `tests/test_branching_p19_p20_thm_d.py` (`4` Tests)
+1. **`test_mce_immutability_and_gravity_search`:** Enforces `PermissionError` against overwriting `L0–L3` anchors and tests gravity-weighted `MCE-Search`.
+2. **`test_p20_maturity_and_justice_fallback`:** Verifies `alpha_b` Justice-fallback (`0.20`), exact endpoint parity (`0.20` at `threshold_branch`, `1.00` at `CAKI_canonical`), and the cardiology worked example (`0.4133`).
+3. **`test_p19_conflict_zone_routing_and_anti_starvation`:** Verifies `eps_conflict = 0.0225`, proportional `share >= delta_coexist/(1+delta_coexist)`, bounded expected excess (`<= eps_conflict`), and pure `argmin` outside the zone.
+4. **`test_theorem_d_synthesis_phase_transition_and_marketplace`:** Simulates 50 conflict-zone stalemate cycles -> triggers `Theorem D` (`Gamma_crea` + `Lemma W`) -> promotes synthesized branch through the 3-condition Gödel gate -> verifies `CAKI_total < 1 - k_min` (`LR-4`) -> publishes to `WisdomMarketplace`.
+
+### D. `tests/test_safety_pgsa_diept_consilience.py` (`4` Tests)
+1. **`test_diept_and_t5_curvature_residues`:** Verifies `theta_target(Why) < theta_target(What if)`, linguistic markers, `CausalDensityFunction`, and `[T5-HEURISTIC]` `InformationCurvatureLoss` cycle detection.
+2. **`test_hard_sovereignty_partition`:** Enforces `Cor 4.5` rejection of silicon qualia claims, human sign-off gates on `Should/Ought`, and `v_inf` anti-monopoly enforcement.
+3. **`test_pgsa_conditional_misalignment_and_3agent_rl`:** Proves `C_inf(unsafe) > C_inf(safe)` (conditional on `P*`) and runs live 3-Agent RL (`A_prime > A_RLHF > A_corrupt`).
+4. **`test_consilience_router_phi_comp`:** Verifies `Phi_comp` strict certification (`U_strict = exp(-0.016) = 0.9841`) and immediate collapse (`U_strict = 0.0`) on `chi_contra > 0`.
+
+### E. `tests/test_neural_and_adapters.py` (`2` Tests)
+1. **`test_oo_llm_nn_and_kan_lut`:** Verifies `OO-LLM-NN` `O(K)` composition recovery, `KAN` `O(1)` LUT speedup + `< 1e-3` MSE, and `EnoughThinkingController` halting.
+2. **`test_agi_os_end_to_end_and_adapters`:** Verifies full 4-stage `AGIOS.process_query()` (`OpenGI -> OpenDI -> OpenCI -> OpenDC`) plus offline fallbacks on Gemini/OpenAI adapters.
+
+---
+
+## 3. How to Run All Verification Suites
+
+```bash
+# 1. Unit & integration tests (all 19 tests)
+pytest tests -v
+
+# 2. Deterministic 5-suite benchmarks -> benchmarks/results/pbi_benchmark_results.json
+python benchmarks/run_all_benchmarks.py
+
+# 3. Live CPU GPT-2 5-decoder comparison -> benchmarks/results/model_comparison_results.json + comparison figure
+python benchmarks/compare_current_models.py
+
+# 4. End-to-end 4-Stage AGI OS + Scientific Partner demo
+python demos/demo_scientific_partner_agi_os.py
+
+# 5. Standalone Pure-NumPy Pillar 7 proof validator (from 07_Prime_Base_Intelligence/)
+python ../07_Prime_Base_Intelligence/validate_pillar7_pbi.py
+```
+
+For fast GitHub Actions CI verification (excluding large HuggingFace weights), run:
+```bash
+pytest tests -v && python benchmarks/run_all_benchmarks.py --ci
+```

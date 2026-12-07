@@ -1,0 +1,46 @@
+{
+  "model": "gpt2",
+  "device": "cpu",
+  "vocab_size": 50257,
+  "load_time_s": 135.164,
+  "cases": [
+    {
+      "name": "Repetition_Trap_Loop",
+      "prompt": "The fundamental law of thermodynamics states that entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore,",
+      "query": "Why does entropy increase without repeating the exact loop?",
+      "baseline_greedy": {
+        "text": " entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore,",
+        "unique_token_ratio": 0.25,
+        "rep_4gram_rate": 0.7059,
+        "total_ms": 4836.1
+      },
+      "pbi_steered": {
+        "text": " the entropy of a system is proportional to the number of times that entropy is increased.\nThe law",
+        "unique_token_ratio": 0.8,
+        "rep_4gram_rate": 0.0,
+        "mean_pruning_ratio": 0.9937,
+        "mean_valuation_v_t": 0.8943,
+        "mean_pbi_overhead_ms": 437.92
+      }
+    },
+    {
+      "name": "Causal_Reasoning_Prompt",
+      "prompt": "When a system operates under bounded power and finite verification steps, exact prediction cannot avoid",
+      "query": "Why and how do bounded systems face verification horizons?",
+      "baseline_greedy": {
+        "text": " the problem of the system being able to predict the future.\n\nThe problem of the system being",
+        "unique_token_ratio": 0.6,
+        "rep_4gram_rate": 0.1176,
+        "total_ms": 3978.44
+      },
+      "pbi_steered": {
+        "text": " the problem of error.\nThe following is a simple example of the problem. Suppose that a system",
+        "unique_token_ratio": 0.75,
+        "rep_4gram_rate": 0.0,
+        "mean_pruning_ratio": 0.991,
+        "mean_valuation_v_t": 0.8986,
+        "mean_pbi_overhead_ms": 463.86
+      }
+    }
+  ]
+}

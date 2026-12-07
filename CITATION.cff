@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+title: "Prime-Base Intelligence (PBI): Pillar 7 Engineering Prototype of The Conciseness Framework"
+message: "If you use this software or benchmark suite, please cite it using the metadata below."
+type: software
+authors:
+  - family-names: "Noureldin"
+    given-names: "Mohamed Gamal Eldin Abdelaziz"
+    orcid: "https://orcid.org/0009-0006-3991-1153"
+    email: "mz.gamal@gmail.com"
+repository-code: "https://github.com/mzgamal-space/Prime-Base-Intelligence"
+url: "https://github.com/mzgamal-space/The-Conciseness-Framework"
+license: MIT
+version: "1.0.0"
+date-released: "2026-12-07"
