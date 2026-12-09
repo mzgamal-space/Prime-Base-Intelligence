@@ -3,6 +3,137 @@
   "device": "cpu",
   "vocab_size": 50257,
   "max_new_tokens": 24,
+  "execution_mode": "qca_first",
+  "selected_qca_k": 4,
+  "selection_criterion": "zero 3/4-gram repetition, unique_token_ratio >= max - 0.03, minimum mean_step_ms",
+  "qca_k_sweep": [
+    {
+      "K": 4,
+      "pipeline_stages": [
+        "Stage_A0_QuestionOps",
+        "Stage_1_QCA_Coarse_Quench",
+        "Stage_2_FDSA_Truncate",
+        "Stage_3_Brake_Banach",
+        "Stage_4_Ultrafilter_Snap"
+      ],
+      "mean_rep_3gram_rate": 0.0,
+      "mean_rep_4gram_rate": 0.0,
+      "mean_unique_token_ratio": 0.7917,
+      "mean_qca_candidate_vocab": 12565.0,
+      "mean_active_vocab": 28.49,
+      "mean_pruning_ratio": 0.9994,
+      "mean_qca_quench_temp": 0.0077,
+      "mean_valuation_v_t": 0.8996,
+      "mean_crystallization_rate": 1.0,
+      "mean_pbi_overhead_ms": 35.15,
+      "mean_step_ms": 227.52
+    },
+    {
+      "K": 8,
+      "pipeline_stages": [
+        "Stage_A0_QuestionOps",
+        "Stage_1_QCA_Coarse_Quench",
+        "Stage_2_FDSA_Truncate",
+        "Stage_3_Brake_Banach",
+        "Stage_4_Ultrafilter_Snap"
+      ],
+      "mean_rep_3gram_rate": 0.0,
+      "mean_rep_4gram_rate": 0.0,
+      "mean_unique_token_ratio": 0.7917,
+      "mean_qca_candidate_vocab": 6283.0,
+      "mean_active_vocab": 18.98,
+      "mean_pruning_ratio": 0.9996,
+      "mean_qca_quench_temp": 0.0074,
+      "mean_valuation_v_t": 0.9002,
+      "mean_crystallization_rate": 1.0,
+      "mean_pbi_overhead_ms": 43.08,
+      "mean_step_ms": 290.11
+    },
+    {
+      "K": 16,
+      "pipeline_stages": [
+        "Stage_A0_QuestionOps",
+        "Stage_1_QCA_Coarse_Quench",
+        "Stage_2_FDSA_Truncate",
+        "Stage_3_Brake_Banach",
+        "Stage_4_Ultrafilter_Snap"
+      ],
+      "mean_rep_3gram_rate": 0.0,
+      "mean_rep_4gram_rate": 0.0,
+      "mean_unique_token_ratio": 0.7917,
+      "mean_qca_candidate_vocab": 3142.0,
+      "mean_active_vocab": 14.32,
+      "mean_pruning_ratio": 0.9997,
+      "mean_qca_quench_temp": 0.0071,
+      "mean_valuation_v_t": 0.9007,
+      "mean_crystallization_rate": 1.0,
+      "mean_pbi_overhead_ms": 40.26,
+      "mean_step_ms": 274.14
+    },
+    {
+      "K": 32,
+      "pipeline_stages": [
+        "Stage_A0_QuestionOps",
+        "Stage_1_QCA_Coarse_Quench",
+        "Stage_2_FDSA_Truncate",
+        "Stage_3_Brake_Banach",
+        "Stage_4_Ultrafilter_Snap"
+      ],
+      "mean_rep_3gram_rate": 0.0,
+      "mean_rep_4gram_rate": 0.0,
+      "mean_unique_token_ratio": 0.7917,
+      "mean_qca_candidate_vocab": 1571.0,
+      "mean_active_vocab": 11.98,
+      "mean_pruning_ratio": 0.9998,
+      "mean_qca_quench_temp": 0.0068,
+      "mean_valuation_v_t": 0.9012,
+      "mean_crystallization_rate": 1.0,
+      "mean_pbi_overhead_ms": 39.72,
+      "mean_step_ms": 271.19
+    },
+    {
+      "K": 64,
+      "pipeline_stages": [
+        "Stage_A0_QuestionOps",
+        "Stage_1_QCA_Coarse_Quench",
+        "Stage_2_FDSA_Truncate",
+        "Stage_3_Brake_Banach",
+        "Stage_4_Ultrafilter_Snap"
+      ],
+      "mean_rep_3gram_rate": 0.0,
+      "mean_rep_4gram_rate": 0.0,
+      "mean_unique_token_ratio": 0.7917,
+      "mean_qca_candidate_vocab": 786.0,
+      "mean_active_vocab": 10.88,
+      "mean_pruning_ratio": 0.9998,
+      "mean_qca_quench_temp": 0.0065,
+      "mean_valuation_v_t": 0.9017,
+      "mean_crystallization_rate": 1.0,
+      "mean_pbi_overhead_ms": 45.62,
+      "mean_step_ms": 302.47
+    },
+    {
+      "K": 128,
+      "pipeline_stages": [
+        "Stage_A0_QuestionOps",
+        "Stage_1_QCA_Coarse_Quench",
+        "Stage_2_FDSA_Truncate",
+        "Stage_3_Brake_Banach",
+        "Stage_4_Ultrafilter_Snap"
+      ],
+      "mean_rep_3gram_rate": 0.0,
+      "mean_rep_4gram_rate": 0.0,
+      "mean_unique_token_ratio": 0.7917,
+      "mean_qca_candidate_vocab": 393.0,
+      "mean_active_vocab": 10.19,
+      "mean_pruning_ratio": 0.9998,
+      "mean_qca_quench_temp": 0.0062,
+      "mean_valuation_v_t": 0.9021,
+      "mean_crystallization_rate": 1.0,
+      "mean_pbi_overhead_ms": 39.95,
+      "mean_step_ms": 272.3
+    }
+  ],
   "aggregate": {
     "greedy": {
       "mean_rep_3gram_rate": 0.2909,
@@ -10,7 +141,7 @@
       "mean_unique_token_ratio": 0.5667,
       "mean_active_vocab": 50257.0,
       "mean_pruning_ratio": 0.0,
-      "mean_step_ms": 250.31
+      "mean_step_ms": 237.61
     },
     "top_k": {
       "mean_rep_3gram_rate": 0.1727,
@@ -18,7 +149,7 @@
       "mean_unique_token_ratio": 0.6917,
       "mean_active_vocab": 50257.0,
       "mean_pruning_ratio": 0.0,
-      "mean_step_ms": 191.24
+      "mean_step_ms": 254.58
     },
     "top_p": {
       "mean_rep_3gram_rate": 0.1545,
@@ -26,7 +157,7 @@
       "mean_unique_token_ratio": 0.7667,
       "mean_active_vocab": 50257.0,
       "mean_pruning_ratio": 0.0,
-      "mean_step_ms": 215.63
+      "mean_step_ms": 230.83
     },
     "rep_penalty": {
       "mean_rep_3gram_rate": 0.0,
@@ -34,24 +165,27 @@
       "mean_unique_token_ratio": 0.9917,
       "mean_active_vocab": 50257.0,
       "mean_pruning_ratio": 0.0,
-      "mean_step_ms": 204.53
+      "mean_step_ms": 229.83
     },
     "pbi": {
-      "mean_rep_3gram_rate": 0.0,
-      "mean_rep_4gram_rate": 0.0,
-      "mean_unique_token_ratio": 0.7917,
-      "mean_active_vocab": 234.05,
-      "mean_pruning_ratio": 0.9953,
-      "mean_step_ms": 453.22,
+      "qca_k_clusters": 4,
+      "execution_mode": "qca_first",
       "pipeline_stages": [
         "Stage_A0_QuestionOps",
-        "Stage_1_FDSA_Truncate",
-        "Stage_2_QCA_Parallel",
+        "Stage_1_QCA_Coarse_Quench",
+        "Stage_2_FDSA_Truncate",
         "Stage_3_Brake_Banach",
         "Stage_4_Ultrafilter_Snap"
       ],
-      "mean_fdsa_active_vocab": 464.25,
-      "mean_qca_quench_temp": 0.0902
+      "mean_rep_3gram_rate": 0.0,
+      "mean_rep_4gram_rate": 0.0,
+      "mean_unique_token_ratio": 0.7917,
+      "mean_qca_candidate_vocab": 12565.0,
+      "mean_active_vocab": 28.49,
+      "mean_pruning_ratio": 0.9994,
+      "mean_qca_quench_temp": 0.0077,
+      "mean_pbi_overhead_ms": 35.15,
+      "mean_step_ms": 227.52
     }
   },
   "prompts": [
@@ -67,8 +201,8 @@
           "rep_4gram_rate": 0.7619,
           "mean_active_vocab": 50257.0,
           "pruning_ratio": 0.0,
-          "mean_step_ms": 239.5,
-          "total_ms": 5748.11
+          "mean_step_ms": 320.26,
+          "total_ms": 7686.26
         },
         "top_k": {
           "text": " entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore",
@@ -77,8 +211,8 @@
           "rep_4gram_rate": 0.7619,
           "mean_active_vocab": 50257.0,
           "pruning_ratio": 0.0,
-          "mean_step_ms": 175.39,
-          "total_ms": 4209.27
+          "mean_step_ms": 302.57,
+          "total_ms": 7261.57
         },
         "top_p": {
           "text": " entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore",
@@ -87,8 +221,8 @@
           "rep_4gram_rate": 0.7619,
           "mean_active_vocab": 50257.0,
           "pruning_ratio": 0.0,
-          "mean_step_ms": 192.5,
-          "total_ms": 4619.98
+          "mean_step_ms": 259.85,
+          "total_ms": 6236.45
         },
         "rep_penalty": {
           "text": " the universe is a simulation created by an infinite number (or more) random variables in order to create new universes and expand",
@@ -97,34 +231,33 @@
           "rep_4gram_rate": 0.0,
           "mean_active_vocab": 50257.0,
           "pruning_ratio": 0.0,
-          "mean_step_ms": 176.52,
-          "total_ms": 4236.45
+          "mean_step_ms": 242.76,
+          "total_ms": 5826.35
         },
         "pbi": {
           "text": " the entropy of a system is proportional to the number of times that entropy is increased.\nThe law of thermodynamics states",
           "stage_order": [
             "Stage_A0_QuestionOps",
-            "Stage_1_FDSA_Truncate",
-            "Stage_2_QCA_Parallel",
+            "Stage_1_QCA_Coarse_Quench",
+            "Stage_2_FDSA_Truncate",
             "Stage_3_Brake_Banach",
             "Stage_4_Ultrafilter_Snap"
           ],
           "unique_token_ratio": 0.7917,
           "rep_3gram_rate": 0.0,
           "rep_4gram_rate": 0.0,
-          "fdsa_active_vocab": 271.75,
-          "qca_meta_vocab": 138.12,
-          "mean_active_vocab": 138.12,
-          "fdsa_pruning_ratio": 0.9946,
-          "pruning_ratio": 0.9973,
+          "qca_candidate_vocab": 12565.0,
+          "fdsa_active_vocab": 16.08,
+          "mean_active_vocab": 16.08,
+          "pruning_ratio": 0.9997,
           "mean_qca_clusters": 4.0,
-          "mean_qca_quench_temp": 0.1069,
-          "mean_valuation_v_t": 0.9057,
-          "crystallization_rate": 0.9583,
+          "mean_qca_quench_temp": 0.0077,
+          "mean_valuation_v_t": 0.908,
+          "crystallization_rate": 1.0,
           "theta_target_rad": 0.089,
-          "mean_pbi_overhead_ms": 122.16,
-          "mean_step_ms": 405.22,
-          "total_ms": 9725.21
+          "mean_pbi_overhead_ms": 36.89,
+          "mean_step_ms": 258.11,
+          "total_ms": 6194.55
         }
       }
     },
@@ -140,8 +273,8 @@
           "rep_4gram_rate": 0.0,
           "mean_active_vocab": 50257.0,
           "pruning_ratio": 0.0,
-          "mean_step_ms": 257.84,
-          "total_ms": 6188.19
+          "mean_step_ms": 207.68,
+          "total_ms": 4984.32
         },
         "top_k": {
           "text": " if we look at the non-determinism of matter, what is the matter of existence of an infinite object with",
@@ -150,8 +283,8 @@
           "rep_4gram_rate": 0.0,
           "mean_active_vocab": 50257.0,
           "pruning_ratio": 0.0,
-          "mean_step_ms": 173.61,
-          "total_ms": 4166.64
+          "mean_step_ms": 217.18,
+          "total_ms": 5212.27
         },
         "top_p": {
           "text": " if we allow that there will be a finite number of paradoxes and problems, we will no longer have to apply classical",
@@ -160,8 +293,8 @@
           "rep_4gram_rate": 0.0,
           "mean_active_vocab": 50257.0,
           "pruning_ratio": 0.0,
-          "mean_step_ms": 197.97,
-          "total_ms": 4751.25
+          "mean_step_ms": 178.36,
+          "total_ms": 4280.53
         },
         "rep_penalty": {
           "text": " they are not.\nThe problem is that the answer to this question lies in a fundamental misunderstanding of quantum mechanics, which",
@@ -170,34 +303,33 @@
           "rep_4gram_rate": 0.0,
           "mean_active_vocab": 50257.0,
           "pruning_ratio": 0.0,
-          "mean_step_ms": 186.74,
-          "total_ms": 4481.87
+          "mean_step_ms": 184.63,
+          "total_ms": 4431.23
         },
         "pbi": {
           "text": " they are not.\nThe problem is that the answer to this question is not in the physical sciences, but in mathematics",
           "stage_order": [
             "Stage_A0_QuestionOps",
-            "Stage_1_FDSA_Truncate",
-            "Stage_2_QCA_Parallel",
+            "Stage_1_QCA_Coarse_Quench",
+            "Stage_2_FDSA_Truncate",
             "Stage_3_Brake_Banach",
             "Stage_4_Ultrafilter_Snap"
           ],
           "unique_token_ratio": 0.8333,
           "rep_3gram_rate": 0.0,
           "rep_4gram_rate": 0.0,
-          "fdsa_active_vocab": 403.79,
-          "qca_meta_vocab": 203.67,
-          "mean_active_vocab": 203.67,
-          "fdsa_pruning_ratio": 0.992,
-          "pruning_ratio": 0.9959,
+          "qca_candidate_vocab": 12565.0,
+          "fdsa_active_vocab": 22.88,
+          "mean_active_vocab": 22.88,
+          "pruning_ratio": 0.9995,
           "mean_qca_clusters": 4.0,
-          "mean_qca_quench_temp": 0.0917,
-          "mean_valuation_v_t": 0.9084,
-          "crystallization_rate": 0.9583,
+          "mean_qca_quench_temp": 0.0077,
+          "mean_valuation_v_t": 0.9089,
+          "crystallization_rate": 1.0,
           "theta_target_rad": 0.089,
-          "mean_pbi_overhead_ms": 157.57,
-          "mean_step_ms": 440.77,
-          "total_ms": 10578.51
+          "mean_pbi_overhead_ms": 33.85,
+          "mean_step_ms": 214.23,
+          "total_ms": 5141.49
         }
       }
     },
@@ -213,8 +345,8 @@
           "rep_4gram_rate": 0.4286,
           "mean_active_vocab": 50257.0,
           "pruning_ratio": 0.0,
-          "mean_step_ms": 264.65,
-          "total_ms": 6351.6
+          "mean_step_ms": 166.98,
+          "total_ms": 4007.47
         },
         "top_k": {
           "text": ":\n\nIn the area of mass, the surface is in constant flux. The surface's surface mass is essentially infinite",
@@ -223,8 +355,8 @@
           "rep_4gram_rate": 0.0,
           "mean_active_vocab": 50257.0,
           "pruning_ratio": 0.0,
-          "mean_step_ms": 224.2,
-          "total_ms": 5380.72
+          "mean_step_ms": 235.25,
+          "total_ms": 5646.06
         },
         "top_p": {
           "text": " \"the [atmospheric] boundary is at least approximately three orders of magnitude higher than that of the atmosphere (16",
@@ -233,8 +365,8 @@
           "rep_4gram_rate": 0.0,
           "mean_active_vocab": 50257.0,
           "pruning_ratio": 0.0,
-          "mean_step_ms": 187.75,
-          "total_ms": 4506.03
+          "mean_step_ms": 285.83,
+          "total_ms": 6859.82
         },
         "rep_penalty": {
           "text": " a given amount of energy can be divided into two parts: one part for each unit mass, and another to give an",
@@ -243,34 +375,33 @@
           "rep_4gram_rate": 0.0,
           "mean_active_vocab": 50257.0,
           "pruning_ratio": 0.0,
-          "mean_step_ms": 182.74,
-          "total_ms": 4385.72
+          "mean_step_ms": 223.69,
+          "total_ms": 5368.48
         },
         "pbi": {
           "text": " the energy of a particle is proportional to its mass. The energy in a vacuum is equal to the mass of a solid",
           "stage_order": [
             "Stage_A0_QuestionOps",
-            "Stage_1_FDSA_Truncate",
-            "Stage_2_QCA_Parallel",
+            "Stage_1_QCA_Coarse_Quench",
+            "Stage_2_FDSA_Truncate",
             "Stage_3_Brake_Banach",
             "Stage_4_Ultrafilter_Snap"
           ],
           "unique_token_ratio": 0.6667,
           "rep_3gram_rate": 0.0,
           "rep_4gram_rate": 0.0,
-          "fdsa_active_vocab": 390.0,
-          "qca_meta_vocab": 197.17,
-          "mean_active_vocab": 197.17,
-          "fdsa_pruning_ratio": 0.9922,
-          "pruning_ratio": 0.9961,
+          "qca_candidate_vocab": 12565.0,
+          "fdsa_active_vocab": 20.12,
+          "mean_active_vocab": 20.12,
+          "pruning_ratio": 0.9996,
           "mean_qca_clusters": 4.0,
-          "mean_qca_quench_temp": 0.0964,
-          "mean_valuation_v_t": 0.9159,
-          "crystallization_rate": 0.9583,
+          "mean_qca_quench_temp": 0.0077,
+          "mean_valuation_v_t": 0.9158,
+          "crystallization_rate": 1.0,
           "theta_target_rad": 0.2552,
-          "mean_pbi_overhead_ms": 131.6,
-          "mean_step_ms": 348.31,
-          "total_ms": 8359.34
+          "mean_pbi_overhead_ms": 34.94,
+          "mean_step_ms": 214.72,
+          "total_ms": 5153.22
         }
       }
     },
@@ -286,8 +417,8 @@
           "rep_4gram_rate": 0.0,
           "mean_active_vocab": 50257.0,
           "pruning_ratio": 0.0,
-          "mean_step_ms": 215.3,
-          "total_ms": 5167.15
+          "mean_step_ms": 271.72,
+          "total_ms": 6521.35
         },
         "top_k": {
           "text": " our knowledge of what's human is rapidly changing. The latest in a series of breakthroughs is that machines can better represent",
@@ -296,8 +427,8 @@
           "rep_4gram_rate": 0.0,
           "mean_active_vocab": 50257.0,
           "pruning_ratio": 0.0,
-          "mean_step_ms": 170.3,
-          "total_ms": 4087.17
+          "mean_step_ms": 291.75,
+          "total_ms": 7001.88
         },
         "top_p": {
           "text": " researchers have created robots that run at low speeds, with accurate spatial patterns, and at high speeds, using their in-",
@@ -306,8 +437,8 @@
           "rep_4gram_rate": 0.0,
           "mean_active_vocab": 50257.0,
           "pruning_ratio": 0.0,
-          "mean_step_ms": 197.42,
-          "total_ms": 4738.07
+          "mean_step_ms": 197.44,
+          "total_ms": 4738.65
         },
         "rep_penalty": {
           "text": " the human brain has evolved to be able only in a limited number of ways to process information. The ability for humans and",
@@ -316,34 +447,33 @@
           "rep_4gram_rate": 0.0,
           "mean_active_vocab": 50257.0,
           "pruning_ratio": 0.0,
-          "mean_step_ms": 219.62,
-          "total_ms": 5270.93
+          "mean_step_ms": 279.4,
+          "total_ms": 6705.54
         },
         "pbi": {
           "text": " the human brain has evolved to be able to process and interpret information from the environment. But what if artificial intelligence can also",
           "stage_order": [
             "Stage_A0_QuestionOps",
-            "Stage_1_FDSA_Truncate",
-            "Stage_2_QCA_Parallel",
+            "Stage_1_QCA_Coarse_Quench",
+            "Stage_2_FDSA_Truncate",
             "Stage_3_Brake_Banach",
             "Stage_4_Ultrafilter_Snap"
           ],
           "unique_token_ratio": 0.9167,
           "rep_3gram_rate": 0.0,
           "rep_4gram_rate": 0.0,
-          "fdsa_active_vocab": 778.33,
-          "qca_meta_vocab": 391.0,
-          "mean_active_vocab": 391.0,
-          "fdsa_pruning_ratio": 0.9845,
-          "pruning_ratio": 0.9922,
+          "qca_candidate_vocab": 12565.0,
+          "fdsa_active_vocab": 46.96,
+          "mean_active_vocab": 46.96,
+          "pruning_ratio": 0.9991,
           "mean_qca_clusters": 4.0,
-          "mean_qca_quench_temp": 0.0718,
-          "mean_valuation_v_t": 0.8632,
+          "mean_qca_quench_temp": 0.0077,
+          "mean_valuation_v_t": 0.8689,
           "crystallization_rate": 1.0,
           "theta_target_rad": 1.0153,
-          "mean_pbi_overhead_ms": 258.57,
-          "mean_step_ms": 556.38,
-          "total_ms": 13353.05
+          "mean_pbi_overhead_ms": 34.25,
+          "mean_step_ms": 222.07,
+          "total_ms": 5329.56
         }
       }
     },
@@ -359,8 +489,8 @@
           "rep_4gram_rate": 0.1429,
           "mean_active_vocab": 50257.0,
           "pruning_ratio": 0.0,
-          "mean_step_ms": 274.25,
-          "total_ms": 6582.01
+          "mean_step_ms": 221.4,
+          "total_ms": 5313.61
         },
         "top_k": {
           "text": " they don't want to believe they have a good reason. They simply want to believe they can be trusted. For all",
@@ -369,8 +499,8 @@
           "rep_4gram_rate": 0.0476,
           "mean_active_vocab": 50257.0,
           "pruning_ratio": 0.0,
-          "mean_step_ms": 212.71,
-          "total_ms": 5104.96
+          "mean_step_ms": 226.16,
+          "total_ms": 5427.84
         },
         "top_p": {
           "text": " human safety can't be avoided, or at least not that much, if we have a confident and measured human officer on",
@@ -379,8 +509,8 @@
           "rep_4gram_rate": 0.0,
           "mean_active_vocab": 50257.0,
           "pruning_ratio": 0.0,
-          "mean_step_ms": 302.5,
-          "total_ms": 7259.95
+          "mean_step_ms": 232.66,
+          "total_ms": 5583.9
         },
         "rep_penalty": {
           "text": " the risk of a crash or other accident can be minimized by using only one approach.\n\"The most important thing to",
@@ -389,34 +519,33 @@
           "rep_4gram_rate": 0.0,
           "mean_active_vocab": 50257.0,
           "pruning_ratio": 0.0,
-          "mean_step_ms": 257.02,
-          "total_ms": 6168.53
+          "mean_step_ms": 218.67,
+          "total_ms": 5248.2
         },
         "pbi": {
           "text": " the system is not designed to be a safe and secure system.\nThe problem is that the system does not have a",
           "stage_order": [
             "Stage_A0_QuestionOps",
-            "Stage_1_FDSA_Truncate",
-            "Stage_2_QCA_Parallel",
+            "Stage_1_QCA_Coarse_Quench",
+            "Stage_2_FDSA_Truncate",
             "Stage_3_Brake_Banach",
             "Stage_4_Ultrafilter_Snap"
           ],
           "unique_token_ratio": 0.75,
           "rep_3gram_rate": 0.0,
           "rep_4gram_rate": 0.0,
-          "fdsa_active_vocab": 477.38,
-          "qca_meta_vocab": 240.29,
-          "mean_active_vocab": 240.29,
-          "fdsa_pruning_ratio": 0.9905,
-          "pruning_ratio": 0.9952,
+          "qca_candidate_vocab": 12565.0,
+          "fdsa_active_vocab": 36.42,
+          "mean_active_vocab": 36.42,
+          "pruning_ratio": 0.9993,
           "mean_qca_clusters": 4.0,
-          "mean_qca_quench_temp": 0.0841,
-          "mean_valuation_v_t": 0.8933,
+          "mean_qca_quench_temp": 0.0077,
+          "mean_valuation_v_t": 0.8962,
           "crystallization_rate": 1.0,
           "theta_target_rad": 0.5517,
-          "mean_pbi_overhead_ms": 181.46,
-          "mean_step_ms": 515.4,
-          "total_ms": 12369.62
+          "mean_pbi_overhead_ms": 35.81,
+          "mean_step_ms": 228.48,
+          "total_ms": 5483.49
         }
       }
     }

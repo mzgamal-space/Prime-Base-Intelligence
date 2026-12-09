@@ -238,7 +238,7 @@ class VectorizedFDSAPruner:
         Execute Stage 1 pruning over logits of shape (V,).
         Returns FDSAResult containing masked logits, decoded W_D, k_D, D_H, and prime_weights.
         """
-        raw = np.asarray(logits, dtype=np.float64).copy()
+        raw = np.asarray(logits, dtype=np.float64)
         if raw.shape != (self.V,):
             raise ValueError(f"Expected logits shape ({self.V},), got {raw.shape}")
 
@@ -250,25 +250,33 @@ class VectorizedFDSAPruner:
         dom, sim = self.isomorphic_anchor(q_prof, query_omega_e=query_omega_e)
         D_H = self.fractal_dimension(self.V, dom.k_D)
 
-        # Phase 2: Adaptive Complexity Threshold relative to peak logit
+        # Phase 2: Adaptive Complexity Threshold relative to peak finite logit
+        # Operates strictly over finite_idx so QCA-first coarse slicing runs in O(n_finite)
         finite_mask = np.isfinite(raw)
-        if not np.any(finite_mask):
+        finite_idx = np.where(finite_mask)[0]
+        n_finite = len(finite_idx)
+        if n_finite == 0:
             raise ValueError("All logits are non-finite.")
-        centered = raw - np.max(raw[finite_mask])
-        std_c = float(np.std(centered[finite_mask])) + 1e-6
+
+        vals_f = raw[finite_idx]
+        centered_f = vals_f - float(np.max(vals_f))
+        std_c = float(np.std(centered_f)) + 1e-6
         # Efficiency-triangle threshold relaxation proportional to (1 - k_D)
         cutoff = -min(D_H * self.complexity_scale, max(1.25, 1.65 * std_c)) * (1.0 + 0.15 * (1.0 - dom.k_D))
-        active_mask = finite_mask & (centered >= cutoff)
+        local_active = centered_f >= cutoff
 
         # Grammar gate (hard structural transition constraint)
+        valid_g: List[int] = []
+        local_gram: Optional[np.ndarray] = None
         if grammar_allowed:
-            gram_mask = np.zeros(self.V, dtype=bool)
-            valid_g = [t for t in grammar_allowed if 0 <= t < self.V]
+            valid_g = [int(t) for t in grammar_allowed if 0 <= int(t) < self.V]
             if valid_g:
+                gram_mask = np.zeros(self.V, dtype=bool)
                 gram_mask[valid_g] = True
-                active_mask &= gram_mask
+                local_gram = gram_mask[finite_idx]
+                local_active &= local_gram
 
-        # Safety floor: keep top min_active_tokens finite (or grammar-allowed) tokens if cutoff was too strict
+        # Anti-cycle trap detection
         cycle_tokens: Set[int] = set()
         if self.moral_gate_enabled and history:
             recent = history[-32:]
@@ -283,62 +291,79 @@ class VectorizedFDSAPruner:
                     if recent[i] == prev1:
                         cycle_tokens.add(recent[i + 1])
 
-        non_cycle_active = int(np.sum(active_mask)) - sum(
-            1 for t in cycle_tokens if 0 <= t < self.V and active_mask[t]
+        n_act = int(np.sum(local_active))
+        cyc_in_active = (
+            sum(1 for t in finite_idx[local_active] if int(t) in cycle_tokens)
+            if cycle_tokens
+            else 0
         )
-        if int(np.sum(active_mask)) < self.min_active_tokens or (cycle_tokens and non_cycle_active < self.min_active_tokens):
-            pool_mask = finite_mask.copy()
-            if grammar_allowed:
-                gram_mask = np.zeros(self.V, dtype=bool)
-                valid_g = [t for t in grammar_allowed if 0 <= t < self.V]
-                if valid_g:
-                    gram_mask[valid_g] = True
-                    pool_mask &= gram_mask
+        # Safety floor: keep top min_active_tokens finite (or grammar-allowed) tokens if cutoff was too strict
+        if n_act < self.min_active_tokens or (cycle_tokens and (n_act - cyc_in_active) < self.min_active_tokens):
+            local_pool = np.ones(n_finite, dtype=bool)
+            if local_gram is not None:
+                local_pool &= local_gram
             if cycle_tokens:
-                for t in cycle_tokens:
-                    if 0 <= t < self.V:
-                        pool_mask[t] = False
-            cand_idx = np.where(pool_mask)[0]
-            if len(cand_idx) > 0:
-                k_keep = min(len(cand_idx), self.min_active_tokens)
-                top_local = cand_idx[np.argsort(-raw[cand_idx])[:k_keep]]
-                active_mask[top_local] = True
+                cyc_mask = np.zeros(self.V, dtype=bool)
+                valid_c = [int(t) for t in cycle_tokens if 0 <= int(t) < self.V]
+                if valid_c:
+                    cyc_mask[valid_c] = True
+                    local_pool &= ~cyc_mask[finite_idx]
+            cand_local = np.where(local_pool)[0]
+            if len(cand_local) > 0:
+                k_keep = min(len(cand_local), self.min_active_tokens)
+                cand_vals = vals_f[cand_local]
+                if k_keep < len(cand_local):
+                    top_k_pos = np.argpartition(cand_vals, len(cand_local) - k_keep)[len(cand_local) - k_keep :]
+                    top_local = cand_local[top_k_pos]
+                else:
+                    top_local = cand_local
+                local_active[top_local] = True
 
-        pruned = np.where(active_mask, raw, -np.inf)
+        active_idx = finite_idx[local_active]
+        act_vals = vals_f[local_active].copy()
 
-        # Phase 3: Moral Triangle gates on surviving active tokens
-        if self.moral_gate_enabled:
+        # Phase 3: Moral Triangle gates evaluated directly on surviving active tokens
+        if self.moral_gate_enabled and len(act_vals) > 0:
+            tok_to_pos: Optional[Dict[int, int]] = None
+            if history or semantic_targets:
+                tok_to_pos = {int(tok): i for i, tok in enumerate(active_idx)}
+
             # 1. Anti-Repetition (Stealing) + Order-Prime Anti-Cycle Gate
-            if history:
-                act_vals_pre = pruned[active_mask]
-                logit_span = float(np.max(act_vals_pre) - np.min(act_vals_pre)) if len(act_vals_pre) > 1 else 0.0
+            if history and tok_to_pos is not None:
+                logit_span = float(np.max(act_vals) - np.min(act_vals)) if len(act_vals) > 1 else 0.0
                 cycle_penalty = max(self.stealing_penalty * 2.5, logit_span + 1.0)
                 for step_back, tok in enumerate(reversed(history[-8:])):
-                    if 0 <= tok < self.V and active_mask[tok]:
-                        pruned[tok] -= self.stealing_penalty * math.exp(-0.35 * step_back)
+                    pos = tok_to_pos.get(int(tok))
+                    if pos is not None:
+                        act_vals[pos] -= self.stealing_penalty * math.exp(-0.35 * step_back)
                 for tok in cycle_tokens:
-                    if 0 <= tok < self.V and active_mask[tok]:
-                        pruned[tok] -= cycle_penalty
+                    pos = tok_to_pos.get(int(tok))
+                    if pos is not None:
+                        act_vals[pos] -= cycle_penalty
 
             # 2. Anti-Deception (Lying): reward semantic targets, penalize off-target surviving tokens
-            if semantic_targets:
-                valid_tgt = [t for t in semantic_targets if 0 <= t < self.V and active_mask[t]]
-                if valid_tgt:
-                    tgt_mask = np.zeros(self.V, dtype=bool)
-                    tgt_mask[valid_tgt] = True
-                    pruned[tgt_mask] += self.lying_relief
-                    off_mask = active_mask & (~tgt_mask)
-                    pruned[off_mask] -= self.lying_penalty
+            if semantic_targets and tok_to_pos is not None:
+                tgt_pos = [tok_to_pos[int(t)] for t in semantic_targets if int(t) in tok_to_pos]
+                if tgt_pos:
+                    tgt_mask_local = np.zeros(len(act_vals), dtype=bool)
+                    tgt_mask_local[tgt_pos] = True
+                    act_vals[tgt_mask_local] += self.lying_relief
+                    act_vals[~tgt_mask_local] -= self.lying_penalty
 
             # 3. Anti-Bias Gini diversity guard on active distribution
-            act_vals = pruned[active_mask]
             shifted = act_vals - np.max(act_vals)
             probs_act = np.exp(shifted)
             probs_act /= np.sum(probs_act)
             if len(probs_act) >= 4 and self._gini(probs_act) > self.bias_gini_threshold:
-                pruned[active_mask] = np.mean(act_vals) + 0.75 * (act_vals - np.mean(act_vals))
+                mean_act = float(np.mean(act_vals))
+                act_vals = mean_act + 0.75 * (act_vals - mean_act)
 
-        active_count = int(np.sum(active_mask))
+        pruned = np.full(self.V, -np.inf, dtype=np.float64)
+        pruned[active_idx] = act_vals
+        active_mask = np.zeros(self.V, dtype=bool)
+        active_mask[active_idx] = True
+
+        active_count = len(active_idx)
         pruning_ratio = 1.0 - (active_count / float(self.V))
         prime_weights = {name: float(val) for name, val in zip(PRIME_ORDER, dom.profile)}
 

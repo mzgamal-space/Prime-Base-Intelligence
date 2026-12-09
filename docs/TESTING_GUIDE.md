@@ -8,10 +8,10 @@ This document explains **what** is tested across the `Prime-Base-Intelligence` r
 
 | Tier | Command | Dependencies | What It Proves / Guards |
 | :--- | :--- | :--- | :--- |
-| **1. Unit & Integration Tests (`19` tests)** | `pytest tests -v` | Core (`numpy`, `scipy`) + optional `jax` | Exact algebra (`Prop 1.1`, `D*`, `0.90` wall, `Thm 5.3` pullback, `P-19/P-20/Thm D`, `PGSA`, `Φ_comp`, `AGIOS`) |
+| **1. Unit & Integration Tests (`20` tests)** | `pytest tests -v` | Core (`numpy`, `scipy`) + optional `jax` | Exact algebra (`Prop 1.1`, `D*`, `0.90` wall, `Thm 5.3` pullback, `P-19/P-20/Thm D`, `PGSA`, `Φ_comp`, `AGIOS`) |
 | **2. Cross-Backend JAX Parity** | `test_numpy_jax_actualizer_equivalence` (or Python 3.14 snippet) | `jax` | `NumpyActualizerEngine` vs. `JaxActualizerEngine` match to `< 1e-5` (`9.55e-08` observed) |
 | **3. Deterministic 5-Suite Benchmarks** | `python benchmarks/run_all_benchmarks.py` | Core (`numpy`, `scipy`) | Legacy V5 defects, 5 LLM failure modes, 3-Agent RL, Branching `P-19/P-20/Thm D`, `QCA/OO-LLM-NN/KAN` |
-| **4. Live `gpt2` 5-Decoder Comparison** | `python benchmarks/compare_current_models.py` | `[llm,viz]` (`torch`, `transformers`, `matplotlib`) | Full `A0+FDSA+QCA+Actualizer` logit steering vs. `Greedy`, `Top-k`, `Top-p`, `Rep-Penalty (1.25)` |
+| **4. Live `gpt2` 5-Decoder + QCA-`K` Sweep** | `python benchmarks/compare_current_models.py` | `[llm,viz]` (`torch`, `transformers`, `matplotlib`) | Coarse-to-fine `A0+QCA(K)+FDSA+Actualizer` sweep ($K \in \{4,8,16,32,64,128\}$) vs. `Greedy`, `Top-k`, `Top-p`, `Rep-Penalty (1.25)` |
 | **5. Standalone Pure-NumPy Proof Validator** | `python ../07_Prime_Base_Intelligence/validate_pillar7_pbi.py` | Pure `numpy`, `matplotlib` | `Tests 1–9` + 3 publication proof figures (`fig_p7_1..3`) matching P1–P6 CI |
 | **6. Zero-Legacy-Defect Lint & GitHub CI** | `.github/workflows/ci.yml` | Core + `pytest` | Zero retired/colliding symbols (`Omega_O..P`, `|U>`, `nu_inf`, `K_acc`, Zenodo DOIs) |
 
@@ -26,11 +26,12 @@ This document explains **what** is tested across the `Prime-Base-Intelligence` r
 4. **`test_contractive_caki_bounds_and_stock_ode`:** Verifies `0 <= CAKI < 1 - k_min < 1`, coupled ceiling `v_inf = 1/(1 + gamma_dom * N_eff)`, `Corollary 4.1` corruption decay, and `P_wisdom` `[bits/s]`.
 5. **`test_stage_a0_eleven_question_ops_and_pareto_excess`:** Verifies all 11 canonical `Q_omega` operators, strict monotonic aperture `alpha_omega` ordering, `Delta_JDC >= 0.05` margins, and **`110/110`** strictly positive off-diagonal Pareto substitution penalties (`P5 Thm 3.3`).
 
-### B. `tests/test_pipeline_fdsa_qca_actualizer.py` (`4` Tests)
+### B. `tests/test_pipeline_fdsa_qca_actualizer.py` (`5` Tests)
 1. **`test_fdsa_isomorphic_pullback_exactness`:** Verifies P3 `Theorem 5.3` exact pullback matrix equality `||B_tgt_direct - B_tgt_pullback||_max < 1e-12`.
-2. **`test_ordinal_canonicality_and_pipeline_modes`:** Verifies P3 `Theorem 4.2` (`FDSA -> Actualizer` eliminates `>85%` wasted arithmetic operations), anti-repetition loop avoidance on `SimulatedAttentionAdapter`, and both sequential & parallel QCA pipeline modes.
-3. **`test_qca_rgg_temperature_and_pcm6`:** Verifies Penrose `T_q^RGG = sqrt(ln(N/K)/(pi*N))`, 3-cluster QCA partitioning, and `PCM_6` bounded projections.
-4. **`test_numpy_jax_actualizer_equivalence`:** Confirms `NumpyActualizerEngine` and `JaxActualizerEngine` select the exact same token and match distributions within `< 1e-5` (when `jax` is installed).
+2. **`test_ordinal_canonicality_and_pipeline_modes`:** Verifies P3 `Theorem 4.2` (`FDSA -> Actualizer` eliminates `>85%` wasted arithmetic operations), anti-repetition loop avoidance on `SimulatedAttentionAdapter`, sequential & parallel QCA pipeline modes, and `qca_first` mode across `K in (4, 16, 64)`.
+3. **`test_qca_coarse_quench_partition_counts`:** Verifies $O(V)$ `QuenchClusterEngine.coarse_quench_partition()` preserves exact `ceil(V / K)` top crystal band counts and Penrose $T_q^{\text{RGG}}(V, K)$ across `K in (4, 16, 64)`.
+4. **`test_qca_rgg_temperature_and_pcm6`:** Verifies Penrose `T_q^RGG = sqrt(ln(N/K)/(pi*N))`, 3-cluster QCA partitioning, and `PCM_6` bounded projections.
+5. **`test_numpy_jax_actualizer_equivalence`:** Confirms `NumpyActualizerEngine` and `JaxActualizerEngine` select the exact same token and match distributions within `< 1e-5` (when `jax` is installed).
 
 ### C. `tests/test_branching_p19_p20_thm_d.py` (`4` Tests)
 1. **`test_mce_immutability_and_gravity_search`:** Enforces `PermissionError` against overwriting `L0–L3` anchors and tests gravity-weighted `MCE-Search`.
@@ -53,7 +54,7 @@ This document explains **what** is tested across the `Prime-Base-Intelligence` r
 ## 3. How to Run All Verification Suites
 
 ```bash
-# 1. Unit & integration tests (all 19 tests)
+# 1. Unit & integration tests (all 20 tests)
 pytest tests -v
 
 # 2. Deterministic 5-suite benchmarks -> benchmarks/results/pbi_benchmark_results.json

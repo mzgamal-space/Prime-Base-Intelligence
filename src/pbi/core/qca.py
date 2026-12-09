@@ -184,3 +184,49 @@ class QuenchClusterEngine:
 
         qres.meta_logits = meta
         return qres
+
+    def coarse_quench_partition(
+        self,
+        logits: np.ndarray,
+        min_keep: int = 16,
+    ) -> QCAResult:
+        """
+        O(V) QCA-first coarse quench partition for high-throughput decoding:
+        computes the Penrose RGG critical temperature T_q^RGG(N, K) and isolates
+        the coherent top-(N / K) crystal candidate band via np.argpartition before FDSA.
+        """
+        raw = np.asarray(logits, dtype=np.float64)
+        finite_mask = np.isfinite(raw)
+        n_finite = int(np.sum(finite_mask))
+        if n_finite == 0:
+            raise ValueError("No finite logits available for QCA coarse quench.")
+
+        k_eff = max(1, min(self.K, max(1, n_finite - 1))) if n_finite > 1 else 1
+        T_q = (
+            quench_temperature_rgg(n_finite, k_eff, A=self.A, gamma=self.gamma)
+            if n_finite > k_eff
+            else 0.0
+        )
+        b = min(n_finite, max(int(min_keep), int(math.ceil(n_finite / float(max(1, self.K))))))
+
+        if b >= n_finite:
+            meta = np.where(finite_mask, raw, -np.inf)
+        elif n_finite == raw.size:
+            sel_idx = np.argpartition(raw, raw.size - b)[raw.size - b :]
+            meta = np.full(raw.shape, -np.inf, dtype=np.float64)
+            meta[sel_idx] = raw[sel_idx]
+        else:
+            fin_idx = np.where(finite_mask)[0]
+            fin_vals = raw[fin_idx]
+            top_local = np.argpartition(fin_vals, n_finite - b)[n_finite - b :]
+            sel_idx = fin_idx[top_local]
+            meta = np.full(raw.shape, -np.inf, dtype=np.float64)
+            meta[sel_idx] = raw[sel_idx]
+
+        return QCAResult(
+            clusters=[],
+            quench_temp=T_q,
+            n_nodes=n_finite,
+            k_clusters=k_eff,
+            meta_logits=meta,
+        )

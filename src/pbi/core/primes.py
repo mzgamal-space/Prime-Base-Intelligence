@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Dict, Tuple
+from typing import Dict, Optional, Tuple
 
 import numpy as np
 
@@ -164,22 +164,31 @@ def D_canon(a: np.ndarray) -> np.ndarray:
     return 8.0 * np.outer(vec, vec) - 4.0 * (1.0 - np.dot(vec, vec)) * I + (2.0 / N_PRIMES) * (I - J)
 
 
-def H_domain(alpha: np.ndarray, W_D: np.ndarray) -> float:
+def H_domain(
+    alpha: np.ndarray,
+    W_D: np.ndarray,
+    W_half: Optional[np.ndarray] = None,
+) -> float:
     """P3 Def 3.2: Domain-Weighted Structural Entropy H_D(alpha) = H_canon(W_D^{1/2} alpha)."""
-    W_half = _matrix_sqrt_spd(W_D)
-    return H_canon(W_half @ np.asarray(alpha, dtype=np.float64))
+    Wh = _matrix_sqrt_spd(W_D) if W_half is None else W_half
+    return H_canon(Wh @ np.asarray(alpha, dtype=np.float64))
 
 
-def D_domain_hessian(alpha: np.ndarray, W_D: np.ndarray) -> np.ndarray:
+def D_domain_hessian(
+    alpha: np.ndarray,
+    W_D: np.ndarray,
+    W_half: Optional[np.ndarray] = None,
+) -> np.ndarray:
     """P3 Thm 3.2: Congruent Domain Drift Hessian D_mu_nu^(D)(alpha) = W_D^{1/2} D_canon(W_D^{1/2} alpha) W_D^{1/2}."""
-    W_half = _matrix_sqrt_spd(W_D)
-    return W_half @ D_canon(W_half @ np.asarray(alpha, dtype=np.float64)) @ W_half
+    Wh = _matrix_sqrt_spd(W_D) if W_half is None else W_half
+    return Wh @ D_canon(Wh @ np.asarray(alpha, dtype=np.float64)) @ Wh
 
 
 def check_dual_condition_bifurcation(
     alpha: np.ndarray,
     W_D: np.ndarray,
     tau_bif: float = 0.01,
+    W_half: Optional[np.ndarray] = None,
 ) -> BifurcationStatus:
     """
     P3 Theorem 3.4 Dual-Condition Bifurcation Gate:
@@ -190,10 +199,12 @@ def check_dual_condition_bifurcation(
     a = np.asarray(alpha, dtype=np.float64)
     in_orthant = bool(np.all(a >= -1e-12))
     W = np.asarray(W_D, dtype=np.float64)
-    quad_norm = float(a.T @ W @ a)
-    D_loc = D_domain_hessian(a, W)
+    Wh = _matrix_sqrt_spd(W) if W_half is None else np.asarray(W_half, dtype=np.float64)
+    a_tilde = Wh @ a
+    quad_norm = float(np.dot(a_tilde, a_tilde))
+    D_loc = Wh @ D_canon(a_tilde) @ Wh
     lambda_min = float(np.min(np.linalg.eigvalsh(D_loc)))
-    s_drift = H_domain(a, W)
+    s_drift = H_canon(a_tilde)
     pitchfork_safe = bool(lambda_min > 0.0 and quad_norm > 0.90)
     drift_safe = bool(s_drift < tau_bif)
     crystallized = bool(in_orthant and (lambda_min > 0.0) and drift_safe)

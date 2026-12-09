@@ -26,7 +26,7 @@ from pbi.core.question_ops import QuestionOperatorParser, QuestionOperatorSpec
 @dataclass
 class PipelineConfig:
     vocab_size: int = 1000
-    execution_mode: Literal["sequential", "parallel"] = "sequential"
+    execution_mode: Literal["sequential", "parallel", "qca_first"] = "sequential"
     qca_clusters: int = 4
     delta_act: float = 1e-4
     tau_brake: float = 1.0
@@ -91,37 +91,66 @@ class PBIPipeline:
         stage_order.append("Stage_A0_QuestionOps")
         audit_log.append(f"A0 ops={[o.name for o in ops]} theta_target={theta_target:.4f} rad")
 
-        # Stage 1: FDSA Pre-Inference Truncation + Horizontal Anchoring phi
-        fdsa_res = self.fdsa.prune(
-            logits=logits,
-            query_profile=q_w5,
-            history=hist,
-            grammar_allowed=grammar_allowed,
-            semantic_targets=tgts,
-            query_omega_e=query_omega_e,
-        )
-        stage_order.append("Stage_1_FDSA_Truncate")
-        audit_log.append(
-            f"FDSA anchor={fdsa_res.anchor_domain.name} k_D={fdsa_res.k_D:.3f} "
-            f"D_H={fdsa_res.D_H:.3f} active={fdsa_res.active_count}/{fdsa_res.vocab_size} "
-            f"pruned={fdsa_res.pruning_ratio*100:.1f}%"
-        )
-
-        # Optional Stage 2: QCA Parallel Cluster Crystallization
         qca_res: Optional[QCAResult] = None
-        working_logits = fdsa_res.pruned_logits
-        if self.cfg.execution_mode == "parallel":
-            def _cluster_fn(indices: np.ndarray, vals: np.ndarray) -> Dict[int, float]:
-                # Per-cluster Penrose quench crystallization: retain coherent top-half cluster modes
-                k_keep = min(len(vals), max(4, int(np.ceil(len(vals) * 0.5))))
-                top_order = np.argsort(-vals)[:k_keep]
-                return {int(indices[j]): float(vals[j]) for j in top_order}
+        if self.cfg.execution_mode == "qca_first":
+            # Stage 1 (QCA-First): Coarse Penrose RGG Partition -> top-(V / K) crystal slice
+            qca_res = self.qca.coarse_quench_partition(
+                logits=logits,
+                min_keep=max(16, self.fdsa.min_active_tokens),
+            )
+            stage_order.append("Stage_1_QCA_Coarse_Quench")
+            audit_log.append(
+                f"QCA_First K={qca_res.k_clusters} T_q={qca_res.quench_temp:.6f} n_nodes={qca_res.n_nodes}"
+            )
 
-            qca_res = self.qca.parallel_steer_logits(working_logits, _cluster_fn)
-            if qca_res.meta_logits is not None:
-                working_logits = qca_res.meta_logits
-            stage_order.append("Stage_2_QCA_Parallel")
-            audit_log.append(f"QCA K={qca_res.k_clusters} T_q={qca_res.quench_temp:.6f}")
+            # Stage 2 (QCA-First): FDSA Truncation + Horizontal Anchoring phi on quenched logits
+            quenched_logits = qca_res.meta_logits if qca_res.meta_logits is not None else logits
+            fdsa_res = self.fdsa.prune(
+                logits=quenched_logits,
+                query_profile=q_w5,
+                history=hist,
+                grammar_allowed=grammar_allowed,
+                semantic_targets=tgts,
+                query_omega_e=query_omega_e,
+            )
+            stage_order.append("Stage_2_FDSA_Truncate")
+            audit_log.append(
+                f"FDSA anchor={fdsa_res.anchor_domain.name} k_D={fdsa_res.k_D:.3f} "
+                f"D_H={fdsa_res.D_H:.3f} active={fdsa_res.active_count}/{fdsa_res.vocab_size} "
+                f"pruned={fdsa_res.pruning_ratio*100:.1f}%"
+            )
+            working_logits = fdsa_res.pruned_logits
+        else:
+            # Stage 1: FDSA Pre-Inference Truncation + Horizontal Anchoring phi
+            fdsa_res = self.fdsa.prune(
+                logits=logits,
+                query_profile=q_w5,
+                history=hist,
+                grammar_allowed=grammar_allowed,
+                semantic_targets=tgts,
+                query_omega_e=query_omega_e,
+            )
+            stage_order.append("Stage_1_FDSA_Truncate")
+            audit_log.append(
+                f"FDSA anchor={fdsa_res.anchor_domain.name} k_D={fdsa_res.k_D:.3f} "
+                f"D_H={fdsa_res.D_H:.3f} active={fdsa_res.active_count}/{fdsa_res.vocab_size} "
+                f"pruned={fdsa_res.pruning_ratio*100:.1f}%"
+            )
+
+            # Optional Stage 2: QCA Parallel Cluster Crystallization
+            working_logits = fdsa_res.pruned_logits
+            if self.cfg.execution_mode == "parallel":
+                def _cluster_fn(indices: np.ndarray, vals: np.ndarray) -> Dict[int, float]:
+                    # Per-cluster Penrose quench crystallization: retain coherent top-half cluster modes
+                    k_keep = min(len(vals), max(4, int(np.ceil(len(vals) * 0.5))))
+                    top_order = np.argsort(-vals)[:k_keep]
+                    return {int(indices[j]): float(vals[j]) for j in top_order}
+
+                qca_res = self.qca.parallel_steer_logits(working_logits, _cluster_fn)
+                if qca_res.meta_logits is not None:
+                    working_logits = qca_res.meta_logits
+                stage_order.append("Stage_2_QCA_Parallel")
+                audit_log.append(f"QCA K={qca_res.k_clusters} T_q={qca_res.quench_temp:.6f}")
 
         # Stage 3 & 4: Actualizer Vacuum Brake + Banach T_M + Dual-Condition Snap
         act_res = self.actualizer.steer(

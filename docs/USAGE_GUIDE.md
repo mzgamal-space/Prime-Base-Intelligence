@@ -62,10 +62,15 @@ res = pipe.run(
 )
 print(res.final_token, res.stage_order, f"pruned={res.fdsa_result.pruning_ratio:.2%}")
 
-# Parallel QCA mode (Penrose T_q^RGG crystallization into K=4 clusters)
+# Parallel QCA mode (FDSA -> QCA K=4 Penrose T_q^RGG crystallization)
 par_pipe = PBIPipeline(PipelineConfig(vocab_size=vocab_size, execution_mode="parallel", qca_clusters=4))
 par_res = par_pipe.run(logits=logits, query="How should we select the optimal action?")
 print(par_res.qca_result.quench_temp, par_res.actualizer_result.valuation_v_t)
+
+# High-throughput QCA-First mode (A0 -> QCA(K) coarse quench -> sparse FDSA -> Actualizer)
+qf_pipe = PBIPipeline(PipelineConfig(vocab_size=vocab_size, execution_mode="qca_first", qca_clusters=4))
+qf_res = qf_pipe.run(logits=logits, query="Why is this conclusion valid?")
+print(qf_res.stage_order, qf_res.qca_result.quench_temp, qf_res.fdsa_result.active_count)
 ```
 
 ### 2.3 Log-Barrier Cost Functional (`Prop 1.1`) & Contractive `CAKI`

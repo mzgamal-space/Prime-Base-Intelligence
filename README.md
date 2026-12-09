@@ -14,7 +14,7 @@
 | Resource | Purpose | Link |
 | :--- | :--- | :--- |
 | **Full Usage Guide** | Installation modes, `Stage A0 -> FDSA -> QCA -> Actualizer`, `Branching`, `PGSA`, `AGIOS`, & HuggingFace/API recipes | [`docs/USAGE_GUIDE.md`](docs/USAGE_GUIDE.md) |
-| **Testing & Verification Guide** | Multi-tier matrix explaining **what** each of the 19 tests & 5 benchmark suites verifies, **why**, and **how** to run them | [`docs/TESTING_GUIDE.md`](docs/TESTING_GUIDE.md) |
+| **Testing & Verification Guide** | Multi-tier matrix explaining **what** each of the 20 tests & 5 benchmark suites verifies, **why**, and **how** to run them | [`docs/TESTING_GUIDE.md`](docs/TESTING_GUIDE.md) |
 | **Comparison to Current Models** | Live `gpt2` (124M) comparison (`Greedy`, `Top-k`, `Top-p`, `Rep-Penalty` vs `pbi`) + controlled ablations + honest latency/prior trade-offs | [`docs/MODEL_COMPARISON.md`](docs/MODEL_COMPARISON.md) |
 | **Companion Engineering Paper** | Technical whitepaper on PBI architecture, NumPy/JAX parity, and benchmark methodology | [`docs/PBI_Architecture_and_Benchmarks.pdf`](docs/PBI_Architecture_and_Benchmarks.pdf) ([Markdown](docs/PBI_Architecture_and_Benchmarks.md)) |
 | **Theoretical Parent Framework** | Complete 7-Pillar Monographs, Proofs (`Prop 1.1`, `Thm 4.2`, `P-19/P-20/Thm D`, `PGSA`), & Consilience Standard | [`The-Conciseness-Framework`](https://github.com/mzgamal-space/The-Conciseness-Framework) |
@@ -61,23 +61,23 @@ User Query + Raw Model Logits
 
 ![PBI vs Current Models Comparison](docs/figures/pbi_vs_current_models_comparison.png)
 
-Reproduced from [`benchmarks/compare_current_models.py`](benchmarks/compare_current_models.py) on live CPU `gpt2` (`124M`, `vocab_size = 50,257`, `5` prompts $\times$ `24` tokens):
+Reproduced from [`benchmarks/compare_current_models.py`](benchmarks/compare_current_models.py) on live CPU `gpt2` (`124M`, `vocab_size = 50,257`, `5` prompts $\times$ `24` tokens) comparing coarse-to-fine `pbi` (`execution_mode="qca_first"`, `A0 -> QCA(K) -> FDSA -> Actualizer`, $K \in \{4, 8, 16, 32, 64, 128\}$) against standard decoders:
 
-| Decoder | Mean 3-gram Rep. | Mean 4-gram Rep. | Active Vocab / Step | FDSA+QCA Pruning | Latency (`ms/step`) |
+| Decoder | Mean 3-gram Rep. | Mean 4-gram Rep. | Active Vocab / Step | QCA+FDSA Pruning | Latency (`ms/step`) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **`greedy`** | `0.2909` | `0.2667` | `50,257.0` | `0.00%` | `250.31` |
-| **`top_k` (`k=50`)** | `0.1727` | `0.1619` | `50,257.0` | `0.00%` | `191.24` |
-| **`top_p` (`p=0.90`)** | `0.1545` | `0.1524` | `50,257.0` | `0.00%` | `215.63` |
-| **`rep_penalty` (`1.25`)** | `0.0000` | `0.0000` | `50,257.0` | `0.00%` | `204.53` |
-| **`pbi` (`A0 + FDSA + QCA + Actualizer`)** | **`0.0000`** | **`0.0000`** | **`234.05`** (`464.25` FDSA) | **`99.53%`** | `453.22` |
+| **`greedy`** | `0.2909` | `0.2667` | `50,257.0` | `0.00%` | `237.61` |
+| **`top_k` (`k=50`)** | `0.1727` | `0.1619` | `50,257.0` | `0.00%` | `254.58` |
+| **`top_p` (`p=0.90`)** | `0.1545` | `0.1524` | `50,257.0` | `0.00%` | `230.83` |
+| **`rep_penalty` (`1.25`)** | `0.0000` | `0.0000` | `50,257.0` | `0.00%` | `229.83` |
+| **`pbi` (`A0 + QCA(K*=4) + FDSA + Actualizer`)** | **`0.0000`** | **`0.0000`** | **`28.49`** (`12,565.0` QCA) | **`99.94%`** | **`227.52`** (`35.15` PBI) |
 
-*See [`docs/MODEL_COMPARISON.md`](docs/MODEL_COMPARISON.md) for full per-prompt transcripts (showing how `pbi` breaks repetition traps while remaining physically coherent, whereas `rep_penalty` drifts off-topic) and honest CPU wrapper overhead analysis.*
+*Across $K \in \{4, 8, 16, 32, 64, 128\}$, active vocabulary narrows monotonically (`28.49 -> 10.19`, `99.94% -> 99.98%` pruned) with `0.0000` repetition and `0.7917` unique token ratio throughout; see [`docs/MODEL_COMPARISON.md`](docs/MODEL_COMPARISON.md) for the full $K$-sweep table, per-prompt transcripts, and honest CPU wrapper analysis.*
 
 ---
 
 ## Quickstart & How Testing Works
 
-### 1. Offline Core Installation & Unit Tests (`19/19 PASSED`)
+### 1. Offline Core Installation & Unit Tests (`20/20 PASSED`)
 ```bash
 git clone https://github.com/mzgamal-space/Prime-Base-Intelligence.git
 cd Prime-Base-Intelligence
@@ -96,7 +96,7 @@ uv pip install --python .venv/Scripts/python.exe -e . --no-deps
 
 ### 3. Run Benchmarks, Live Model Comparison, & Demos
 ```bash
-pytest tests -v                               # 19 algebraic, branching, safety & parity tests
+pytest tests -v                               # 20 algebraic, branching, safety & parity tests
 python benchmarks/run_all_benchmarks.py       # 5 deterministic ablations -> JSON
 python benchmarks/compare_current_models.py   # Live GPT-2 comparison -> JSON + PNG/SVG chart
 python benchmarks/run_gpt2_cpu_poc.py         # Detailed CPU GPT-2 FDSA logit-steering PoC
@@ -113,7 +113,7 @@ All results below were observed directly from local execution (`.venv` Python `3
 
 | Suite / Benchmark | Key Observed Result | Epistemic Tag |
 | :--- | :--- | :---: |
-| **`pytest` Unit & Integration Suite** | **`19/19 PASSED`** (plus NumPy ↔ JAX parity verified on Python 3.14: `max_abs_diff=9.55e-08`) | `[T2/T4]` |
+| **`pytest` Unit & Integration Suite** | **`20/20 PASSED`** (plus NumPy ↔ JAX parity verified on Python 3.14: `max_abs_diff=9.55e-08`) | `[T2/T4]` |
 | **Legacy V5 Ablation (`legacy_v5_ablation.py`)** | Legacy `H(R)` vanishes at mirror `-|R*>`: `1.5407e-32` & passes `300/300` sub-`0.90` pitchfork states; P7 `Dual-Condition Bifurcation` rejects **`100%`** (`0/300` false passes) | `[T2/T4]` |
 | **Theorem 4.2 Ordinal Canonicality** | Canonical `FDSA -> Actualizer` eliminates **`91.25%`** wasted arithmetic ops at `V=2000` (`99.85%` at `V=32,768`) | `[T2/T4]` |
 | **Living-Knowledge Branching (`P-19/P-20/Thm D`)** | Cardiology conflict zone (`ΔC_inf=0.015 < ε_conflict=0.0225`): `α_b=0.4133`, emerging share **`0.2925`** (vs. `0.0` argmin starvation), excess **`0.0044 ≤ 0.0225`**; `Theorem D` admitted (`CAKI=0.9040`), `P_wisdom=23,142.4 bits/s` | `[T2/T3]` |
@@ -130,4 +130,4 @@ All results below were observed directly from local execution (`.venv` Python `3
 2. **Hard Sovereignty (`Ê` vs. `Ĕ`, `P5 Cor 4.5`):** Artificial systems executing `pbi` emit only the disembodied symbolic proxy `Ĕ` (`is_phenomenal_qualia=False`) and never instantiate phenomenal consciousness `Ψ_Q` or human embodied prime `Ê`.
 3. **`DIEPT InformationCurvatureLoss` (`[T5-HEURISTIC]`):** Cycle/residue detection along causal chains is explicitly scoped as a heuristic discrete proxy (`CONTRA-11`), not a literal complex-analytic theorem.
 4. **P-19 Expected Cost (`LR-3`):** Floor-routing guarantees anti-starvation (`share >= delta_coexist / (1 + delta_coexist)`) inside `eps_conflict` with excess cost bounded above by `eps_conflict`, without claiming unconditional cost superiority over pure argmin on every query distribution.
-5. **Latency & Base-Model Capacity:** With sparse active-slice execution across `A0 + FDSA + QCA (K=4) + Actualizer`, eager Python steering on CPU incurs `~122–259 ms/step` overhead (`453.22 ms/step` total on `gpt2-124M`), and standalone logit steering inherits host parametric limits unless coupled to verified `MCE` / `API Partner` backends.
+5. **Latency & Base-Model Capacity:** Caching $W_D^{1/2}$ inside `ActualizerEngine` plus `O(V)` coarse-to-fine `A0 + QCA(K) + FDSA + Actualizer` (`qca_first`) cuts post-forward Python overhead to `35.15–45.62 ms/step` (`227.52 ms/step` total on `gpt2-124M` at $K^*=4$, matching native baselines), while standalone logit steering inherits host parametric limits unless coupled to verified `MCE` / `API Partner` backends.

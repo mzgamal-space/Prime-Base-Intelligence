@@ -23,6 +23,7 @@ import numpy as np
 from pbi.core.caki import compute_v_inf
 from pbi.core.primes import (
     BifurcationStatus,
+    _matrix_sqrt_spd,
     check_dual_condition_bifurcation,
     project_orthant_hp_plus,
 )
@@ -214,6 +215,7 @@ class NumpyActualizerEngine:
         hist = history or []
         tgts = target_tokens or set()
         W_use = self.W_D if W_D is None else np.asarray(W_D, dtype=np.float64)
+        W_half = _matrix_sqrt_spd(W_use)
         k_use = self.k_D if k_D is None else float(k_D)
 
         arr = np.asarray(logits, dtype=np.float64)
@@ -234,14 +236,19 @@ class NumpyActualizerEngine:
         truth_cost = 0.0
         iters = 0
         bif = check_dual_condition_bifurcation(
-            self.prime_coords(U, hist, tgts, active_map=active_map), W_use, tau_bif=self.tau_bif
+            self.prime_coords(U, hist, tgts, active_map=active_map),
+            W_use,
+            tau_bif=self.tau_bif,
+            W_half=W_half,
         )
         omega_e = 0.0
 
         for it in range(1, self.max_iters + 1):
             iters = it
             alpha = self.prime_coords(U, hist, tgts, active_map=active_map)
-            bif = check_dual_condition_bifurcation(alpha, W_use, tau_bif=self.tau_bif)
+            bif = check_dual_condition_bifurcation(
+                alpha, W_use, tau_bif=self.tau_bif, W_half=W_half
+            )
 
             # Valuation v_t capped at coupled ceiling v_inf (P3 Thm 6.2)
             raw_v = max(0.0, 1.0 - bif.s_drift) * (0.7 + 0.3 * float(np.max(U)))
@@ -280,7 +287,9 @@ class NumpyActualizerEngine:
             truth_cost *= 1.5
 
         alpha_final = self.prime_coords(U, hist, tgts, active_map=active_map)
-        bif_final = check_dual_condition_bifurcation(alpha_final, W_use, tau_bif=self.tau_bif)
+        bif_final = check_dual_condition_bifurcation(
+            alpha_final, W_use, tau_bif=self.tau_bif, W_half=W_half
+        )
         v_final = v_t_history[-1] if v_t_history else 0.0
 
         # Principal Ultrafilter Snap v* on B_fin gated by Dual-Condition Bifurcation

@@ -53,6 +53,35 @@ def test_ordinal_canonicality_and_pipeline_modes():
     assert res_par.qca_result is not None
     assert res_par.qca_result.quench_temp >= 0.0
 
+    # Coarse-to-fine QCA-first mode across K sweep
+    for k_val in (4, 16, 64):
+        pipe_qf = PBIPipeline(PipelineConfig(vocab_size=500, execution_mode="qca_first", qca_clusters=k_val))
+        res_qf = pipe_qf.run(logits, query="Why is this true?", history=history, semantic_targets={10, 11, 12})
+        assert res_qf.stage_order == [
+            "Stage_A0_QuestionOps",
+            "Stage_1_QCA_Coarse_Quench",
+            "Stage_2_FDSA_Truncate",
+            "Stage_3_Brake_Banach",
+            "Stage_4_Ultrafilter_Snap",
+        ]
+        assert res_qf.qca_result is not None
+        assert res_qf.qca_result.k_clusters == k_val
+        assert res_qf.qca_result.quench_temp > 0.0
+        assert res_qf.final_token not in history
+
+
+def test_qca_coarse_quench_partition_counts():
+    rng = np.random.default_rng(11)
+    logits = rng.normal(0.0, 2.0, size=1000)
+    for k_val in (4, 16, 64):
+        qca = QuenchClusterEngine(K=k_val)
+        qres = qca.coarse_quench_partition(logits, min_keep=16)
+        assert qres.meta_logits is not None
+        finite_count = int(np.sum(np.isfinite(qres.meta_logits)))
+        expected = max(16, int(np.ceil(1000.0 / float(k_val))))
+        assert finite_count == expected
+        assert abs(qres.quench_temp - quench_temperature_rgg(1000, k_val)) < 1e-12
+
 
 def test_qca_rgg_temperature_and_pcm6():
     tq = quench_temperature_rgg(N=100, K=4, A=1.0, gamma=1.0)
