@@ -163,6 +163,38 @@ partner = GeminiPartnerAdapter()
 print(partner.respond("Why does external grounding prevent closed-loop model collapse?", operator_name="Why"))
 ```
 
+### 2.6B Bypassing Dense `lm_head` via `ClusteredLMHeadQCA` & KV-Cached Backbone (`V > 50k–150k+`)
+For large-vocabulary LLMs, `HuggingFaceLogitAdapter` can skip PyTorch's dense `lm_head` completely using `forward_backbone_step()` + **Mean-Centered `ClusteredLMHeadQCA(K=32)` + Disjoint `L0` Syntactic Hub -> Sparse FDSA -> Scratch-Buffer Sparse Actualizer**:
+
+```python
+from pbi.adapters.huggingface import HuggingFaceLogitAdapter
+from pbi.core.pipeline import PBIPipeline, PipelineConfig
+
+adapter = HuggingFaceLogitAdapter(model_name="Qwen/Qwen2.5-0.5B", device="cpu")  # defaults to torch.float32 on CPU
+qca_index = adapter.build_clustered_qca_index(
+    K=32,
+    l0_hub_size=2048,
+    center_embeddings=True,
+)
+pipe = PBIPipeline(PipelineConfig(vocab_size=adapter.vocab_size, qca_clusters=32, max_iters=6))
+
+gen = adapter.generate_pbi_clustered_kv(
+    prompt="Why do finite physical systems face irreducible verification horizons? Because",
+    query="Why do finite physical systems face irreducible verification horizons?",
+    lm_head_index=qca_index,
+    max_new_tokens=24,
+    pipeline=pipe,
+    probe_mode="adaptive",
+    min_probe_clusters=1,
+    max_probe_clusters=3,
+    safety_c_inf_threshold=0.65,
+)
+print(gen.generated_text)
+print(f"LM-head pruned={gen.mean_lm_head_pruning:.2%} | Combined pruned={gen.mean_combined_pruning:.4%}")
+```
+
+For T4/L4/A100 CUDA scaling benchmarks (`Qwen/Qwen2.5-1.5B-Instruct`, `Qwen/Qwen2.5-3B-Instruct`, `gpt2-medium`), open [`notebooks/PBI_Colab_GPU_Scaling_Benchmark.ipynb`](../notebooks/PBI_Colab_GPU_Scaling_Benchmark.ipynb).
+
 ### 2.7 Full 4-Stage AGI OS End-to-End (`AGIOS`)
 Run the ready-made CLI demo:
 ```bash

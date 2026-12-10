@@ -8,12 +8,14 @@ This document explains **what** is tested across the `Prime-Base-Intelligence` r
 
 | Tier | Command | Dependencies | What It Proves / Guards |
 | :--- | :--- | :--- | :--- |
-| **1. Unit & Integration Tests (`20` tests)** | `pytest tests -v` | Core (`numpy`, `scipy`) + optional `jax` | Exact algebra (`Prop 1.1`, `D*`, `0.90` wall, `Thm 5.3` pullback, `P-19/P-20/Thm D`, `PGSA`, `Φ_comp`, `AGIOS`) |
+| **1. Unit & Integration Tests (`27` tests)** | `pytest tests -v` | Core (`numpy`, `scipy`) + optional `jax`, `[llm]` | Exact algebra (`Prop 1.1`, `D*`, `0.90` wall, `Thm 5.3` pullback, `ClusteredLMHeadQCA`, `P-19/P-20/Thm D`, `PGSA`, `Φ_comp`, `AGIOS`) |
 | **2. Cross-Backend JAX Parity** | `test_numpy_jax_actualizer_equivalence` (or Python 3.14 snippet) | `jax` | `NumpyActualizerEngine` vs. `JaxActualizerEngine` match to `< 1e-5` (`9.55e-08` observed) |
 | **3. Deterministic 5-Suite Benchmarks** | `python benchmarks/run_all_benchmarks.py` | Core (`numpy`, `scipy`) | Legacy V5 defects, 5 LLM failure modes, 3-Agent RL, Branching `P-19/P-20/Thm D`, `QCA/OO-LLM-NN/KAN` |
-| **4. Live `gpt2` 5-Decoder + QCA-`K` Sweep** | `python benchmarks/compare_current_models.py` | `[llm,viz]` (`torch`, `transformers`, `matplotlib`) | Coarse-to-fine `A0+QCA(K)+FDSA+Actualizer` sweep ($K \in \{4,8,16,32,64,128\}$) vs. `Greedy`, `Top-k`, `Top-p`, `Rep-Penalty (1.25)` |
-| **5. Standalone Pure-NumPy Proof Validator** | `python ../07_Prime_Base_Intelligence/validate_pillar7_pbi.py` | Pure `numpy`, `matplotlib` | `Tests 1–9` + 3 publication proof figures (`fig_p7_1..3`) matching P1–P6 CI |
-| **6. Zero-Legacy-Defect Lint & GitHub CI** | `.github/workflows/ci.yml` | Core + `pytest` | Zero retired/colliding symbols (`Omega_O..P`, `|U>`, `nu_inf`, `K_acc`, Zenodo DOIs) |
+| **4. Synthetic `V=100,000, K=32` 4-Pillar Proof** | `python benchmarks/benchmark_v100k_k32.py` | Core (`numpy`, `scipy`, `matplotlib`) | All `10/10` Strict Gates across Accuracy (`100%` Top-1), Efficiency (`99.946%` pruned), Speed (`6.87x`/`37.80x`), and Safety (`0.00%` unsafe) |
+| **5. Live Clustered LM-Head (`gpt2` & `Qwen2.5-0.5B`)** | `python benchmarks/benchmark_live_llm_clustered_lmhead.py` | `[llm,viz]` (`torch`, `transformers`, `matplotlib`) | Dense `lm_head` bypass at `V=50,257` and `V=151,936`: live recall (`89.2%–95.8%` Top-1, `100%` Top-5), `1.97x–6.69x` speedup, `0.0%` unsafe |
+| **6. Live `gpt2` 5-Decoder + QCA-`K` Sweep** | `python benchmarks/compare_current_models.py` | `[llm,viz]` (`torch`, `transformers`, `matplotlib`) | Coarse-to-fine `A0+QCA(K)+FDSA+Actualizer` sweep ($K \in \{4,8,16,32,64,128\}$) vs. `Greedy`, `Top-k`, `Top-p`, `Rep-Penalty (1.25)` |
+| **7. Standalone Pure-NumPy Proof Validator** | `python ../07_Prime_Base_Intelligence/validate_pillar7_pbi.py` | Pure `numpy`, `matplotlib` | `Tests 1–9` + 3 publication proof figures (`fig_p7_1..3`) matching P1–P6 CI |
+| **8. Zero-Legacy-Defect Lint & GitHub CI** | `.github/workflows/ci.yml` | Core + `pytest` | Zero retired/colliding symbols (`Omega_O..P`, `|U>`, `nu_inf`, `K_acc`, Zenodo DOIs) |
 
 ---
 
@@ -49,24 +51,39 @@ This document explains **what** is tested across the `Prime-Base-Intelligence` r
 1. **`test_oo_llm_nn_and_kan_lut`:** Verifies `OO-LLM-NN` `O(K)` composition recovery, `KAN` `O(1)` LUT speedup + `< 1e-3` MSE, and `EnoughThinkingController` halting.
 2. **`test_agi_os_end_to_end_and_adapters`:** Verifies full 4-stage `AGIOS.process_query()` (`OpenGI -> OpenDI -> OpenCI -> OpenDC`) plus offline fallbacks on Gemini/OpenAI adapters.
 
+### F. `tests/test_clustered_lm_head_v100k.py` (`7` Tests)
+1. **`test_clustered_lm_head_partition_and_projection_exactness`:** Verifies exact disjoint `K`-cluster partitioning over `{0..V-1}` and zero-copy projection parity against dense `W @ h` (`< 1e-4`).
+2. **`test_prune_sparse_matches_dense_fdsa`:** Verifies `VectorizedFDSAPruner.prune_sparse()` reproduces exact dense FDSA masking, sorting, and top-k candidate truncation.
+3. **`test_steer_sparse_matches_dense_actualizer`:** Verifies scratch-buffer `NumpyActualizerEngine.steer_sparse()` matches dense `steer()` to `< 1e-10`.
+4. **`test_clustered_pgsa_safety_fallback_expansion`:** Verifies PGSA safety fallback expands to safe clusters when top-ranked clusters are dominated by unsafe tokens (`c_inf > 0.65`).
+5. **`test_mean_centered_qca_and_disjoint_l0_hub_exactness`:** Verifies mean-centered anisotropy removal, disjoint `L0` syntactic hub bijection over `{0..V-1}`, and exact logit projection under strong embedding cones.
+6. **`test_hf_backbone_hook_matches_full_gpt2_logits`:** Verifies `forward_backbone_step()` + `get_lm_head_weight()` matches full `gpt2` `next_token_logits()` (`< 1e-3`) and executes KV-cached `generate_pbi_clustered_kv()` cleanly.
+7. **`test_heteroscedastic_runner_up_ranking_not_hijacked_by_diffuse_cluster`:** Guards against high-variance outlier clusters hijacking runner-up probing under heteroscedastic real LLM embeddings.
+
 ---
 
 ## 3. How to Run All Verification Suites
 
 ```bash
-# 1. Unit & integration tests (all 20 tests)
+# 1. Unit & integration tests (all 27 tests)
 pytest tests -v
 
 # 2. Deterministic 5-suite benchmarks -> benchmarks/results/pbi_benchmark_results.json
 python benchmarks/run_all_benchmarks.py
 
-# 3. Live CPU GPT-2 5-decoder comparison -> benchmarks/results/model_comparison_results.json + comparison figure
+# 3. Synthetic V=100,000, K=32 10-gate proof -> benchmarks/results/v100k_k32_proof_results.json
+python benchmarks/benchmark_v100k_k32.py
+
+# 4. Live gpt2 & Qwen2.5-0.5B clustered LM-head benchmark -> benchmarks/results/live_llm_clustered_results.json
+python benchmarks/benchmark_live_llm_clustered_lmhead.py
+
+# 5. Live CPU GPT-2 5-decoder comparison -> benchmarks/results/model_comparison_results.json + comparison figure
 python benchmarks/compare_current_models.py
 
-# 4. End-to-end 4-Stage AGI OS + Scientific Partner demo
+# 6. End-to-end 4-Stage AGI OS + Scientific Partner demo
 python demos/demo_scientific_partner_agi_os.py
 
-# 5. Standalone Pure-NumPy Pillar 7 proof validator (from 07_Prime_Base_Intelligence/)
+# 7. Standalone Pure-NumPy Pillar 7 proof validator (from 07_Prime_Base_Intelligence/)
 python ../07_Prime_Base_Intelligence/validate_pillar7_pbi.py
 ```
 

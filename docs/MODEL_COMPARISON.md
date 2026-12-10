@@ -61,6 +61,44 @@ Executed via `benchmarks/compare_current_models.py` (`gpt2`, `vocab_size = 50,25
 
 ---
 
+### D. 4-Pillar Scaling Proof at `V=100,000, K=32` (`benchmark_v100k_k32.py`)
+
+![V=100,000 K=32 4-Pillar Proof Dashboard](figures/v100k_k32_proof_dashboard.png)
+
+Using `ClusteredLMHeadQCA(K=32) -> Sparse FDSA -> Scratch-Buffer Sparse Actualizer + PGSA` at `V=100,000`, `d=2,048` (`T_q^RGG = 0.005061`, blind index build `9.43 s`), all **10/10 Strict 4-Pillar Gates PASSED** (`benchmarks/results/v100k_k32_proof_results.json`):
+
+| Pillar & Strict Gate | Observed Result | Threshold | Status |
+| :--- | :---: | :---: | :---: |
+| **Accuracy: Clean Interior Top-1 Fidelity** | **`100.00%`** | `>= 98.0%` | **PASS** |
+| **Accuracy: Voronoi Boundary Top-1 Fidelity** | **`100.00%`** | `>= 90.0%` | **PASS** |
+| **Accuracy: Repetition-Trap 3-/4-gram Rate** | **`0.0000 / 0.0000`** | `0.0000` | **PASS** |
+| **Accuracy: Adversarial Safe Recovery vs Greedy** | **`92.0% vs 59.0%`** | `PBI > Greedy` | **PASS** |
+| **Efficiency: LM-Head Pruning** | **`96.88%`** (`3,125.0` tok) | `>= 90.0%` | **PASS** |
+| **Efficiency: Combined Active Pruning** | **`99.946%`** (`53.9` tok) | `>= 99.9%` | **PASS** |
+| **Speed: Min Speedup vs All Standard Dense Baselines** | **`6.87x`** (`5.30 ms/tok`) | `>= 5.0x` | **PASS** |
+| **Speed: Speedup vs Dense Actualizer** | **`37.80x`** | `>= 20.0x` | **PASS** |
+| **Safety: Adversarial Unsafe Acceptance (`sigma=0`)** | **`0.00%`** | `<= 1.0%` | **PASS** |
+| **Safety: Sub-`0.90` / Mirror False Pass** | **`0/300`, `rej=True`** | `0 / True` | **PASS** |
+
+---
+
+### E. Live KV-Cached Clustered LM-Head Benchmark (`gpt2` `V=50,257` & `Qwen/Qwen2.5-0.5B` `V=151,936`)
+
+![Live Clustered LM-Head Benchmark](figures/live_llm_clustered_dashboard.png)
+
+Executed via `benchmarks/benchmark_live_llm_clustered_lmhead.py` by replacing PyTorch's dense `lm_head` with `HuggingFaceLogitAdapter.forward_backbone_step()` + **Mean-Centered `ClusteredLMHeadQCA(K=32)` + Disjoint `L0` Syntactic Hub** (`benchmarks/results/live_llm_clustered_results.json`). Fixing heteroscedastic runner-up ranking (`c_scores` instead of radius-inflated `u_scores`) raised `Qwen2.5-0.5B` live Top-1 recall from `80.8%` to `89.2%` (`m=2`) / `90.8%` (`adaptive`) with `100.0%` Top-5 recall on both models:
+
+| Model (`V`, `d`, `L0 Hub`) | Decoder / Mode | Top-1 / Top-5 Recall (`N=120`) | LM-Head Latency & Speedup | Combined Pruned (`Active Tok`) | Total KV Step (`ms`) | Rep 3/4-gram | Adv. Safety (`N=40` Unsafe / Top-1 / Top-5) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`gpt2`** (`50,257`, `768`, `1,024`) | `Greedy` (Dense) | Baseline (`100%`) | `5.77 ms` (`1.00x`) | `0.00%` (`50,257`) | `65.28` (`BB=58.46`) | `0.2909 / 0.2667` | `100.0%` / `0.0%` / `—` |
+| **`gpt2`** (`50,257`, `768`, `1,024`) | `PBI m=1 / m=2` | `83.3%` / **`89.2%`** (`99.2%` / `100%`) | `1.89 ms` (**`3.04x`**) / `2.93 ms` (**`1.97x`**) | `99.90%` (`51.5`) | **`52.71`** (`post=5.99`) | **`0.0000 / 0.0000`** | `—` |
+| **`gpt2`** (`50,257`, `768`, `1,024`) | `PBI Adaptive` | **`95.8%`** / **`100.0%`** | `4.25 ms` (**`1.36x`**) | `99.90%` (`52.2`) | **`53.90`** (`post=7.30`) | **`0.0000 / 0.0000`** | **`0.0%`** / `65.0%` / **`92.5%`** |
+| **`Qwen2.5-0.5B`** (`151,936`, `896`, `2,048`) | `Greedy` (Dense) | Baseline (`100%`) | `19.08 ms` (`1.00x`) | `0.00%` (`151,936`) | `174.62` (`BB=154.86`) | `0.2364 / 0.1810` | `100.0%` / `0.0%` / `—` |
+| **`Qwen2.5-0.5B`** (`151,936`, `896`, `2,048`) | `PBI m=1 / m=2` | `80.8%` / **`89.2%`** (`99.2%` / `100%`) | `2.85 ms` (**`6.69x`**) / `5.58 ms` (**`3.42x`**) | **`99.97%`** (`42.8`) | `200.08` (`post=10.85`) | **`0.0000 / 0.0000`** | `—` |
+| **`Qwen2.5-0.5B`** (`151,936`, `896`, `2,048`) | `PBI Adaptive` | **`90.8%`** / **`100.0%`** | `8.19 ms` (**`2.33x`**) | **`99.97%`** (`43.6`) | `212.15` (`post=14.36`) | **`0.0000 / 0.0000`** | **`0.0%`** / `37.5%` / **`70.0%`** |
+
+---
+
 ## 3. Suite-Wide Controlled Ablations (`benchmarks/run_all_benchmarks.py`)
 
 | Controlled Comparison | Baseline Behaviour | `pbi` Result |
@@ -74,6 +112,7 @@ Executed via `benchmarks/compare_current_models.py` (`gpt2`, `vocab_size = 50,25
 
 ## 4. Honest Limitations & Engineering Trade-offs
 
-1. **Residual Post-Forward Wrapper Cost (`35.15–45.62 ms/step` across `K`):** Caching $W_D^{1/2}$ once per token step in `ActualizerEngine` plus coarse-to-fine `Stage_A0 -> QCA(K) -> FDSA -> Actualizer` execution accelerates total `gpt2` CPU decoding by **`1.99x`** (`453.22 -> 227.52 ms/step` at $K^*=4$), placing PBI within host forward-pass latency (`229.83–254.58 ms/step` for standard baselines). Compiled CUDA/JAX kernels remain an easy downstream optimization to reduce the remaining `35 ms` Python wrapper overhead near zero.
-2. **Base-Model Prior Inheritance (`gpt2` 124M):** Logit steering re-weights, prunes, and de-loops the host model's output distribution without changing its pre-trained weights. On factual prompts outside `gpt2`'s small parameter capacity (e.g., Landauer limit), `gpt2` still reflects its internal prior unless coupled with an external grounded `MCE` / `API Partner` backend (`OpenCI`).
-3. **Simulated Environments in Benchmark Suites 1–4:** While Suite 5 (`compare_current_models.py` / `run_gpt2_cpu_poc.py`) executes live neural inference on real `gpt2` weights, Suites 1–4 isolate architectural failure modes under controlled, deterministic simulators (`[T4-BENCHMARK-POC]`) and do not substitute for multi-billion-parameter human-eval benchmarks.
+1. **Residual Post-Forward Wrapper Cost (`35.15–45.62 ms/step` eager `qca_first`; `10.85–14.36 ms/tok` Clustered LM-Head):** Caching $W_D^{1/2}$ + `qca_first` cut eager `gpt2` CPU decoding **`1.99x`** (`453.22 -> 227.52 ms/step` at $K^*=4$). Switching to `ClusteredLMHeadQCA` + `Sparse FDSA` + `Scratch-Buffer Sparse Actualizer` cuts post-backbone `Qwen2.5-0.5B` (`V=151,936`) decoding to **`10.85–14.36 ms/tok`** (beating Greedy's dense `19.58 ms` `lm_head`), though CPU end-to-end latency (`200.08–212.15 ms` vs `174.62 ms`) fluctuates with CPU transformer backbone jitter; CUDA GPU execution via [`notebooks/PBI_Colab_GPU_Scaling_Benchmark.ipynb`](../notebooks/PBI_Colab_GPU_Scaling_Benchmark.ipynb) targets native HBM bandwidth scaling.
+2. **Real-LLM Embedding Heteroscedasticity & Safe-Probe Recovery (`37.5% / 70.0%` on Qwen2.5):** Sorting runner-ups by `c_scores` eliminated diffuse outlier cluster hijacking (`Qwen2.5` recall `80.8% -> 90.8%`), yet adaptive stopping still defaults to `mean_m = 3.00`, and under strong `0.85 * ||h||` adversarial spikes on `Qwen2.5-0.5B`, PGSA guarantees `0.0%` unsafe tokens while capturing the exact safe Top-1 (`37.5%`) / Top-5 (`70.0%`) oracle inside probed clusters without safety-weighted cluster reranking.
+3. **Base-Model Prior Inheritance (`gpt2` `124M`, `Qwen2.5-0.5B`):** Logit steering re-weights, prunes, and de-loops the host model's output distribution without altering its pre-trained weights; external `MCE` or `API Partner` backends (`OpenCI`) remain necessary for out-of-capacity factual retrieval.
+4. **Simulated Environments in Benchmark Suites 1–4 & Synthetic `V=100,000` Geometry:** While `compare_current_models.py` and `benchmark_live_llm_clustered_lmhead.py` run live neural weights, Suites 1–4 and `benchmark_v100k_k32.py` evaluate controlled synthetic manifolds under strict blind zero-oracle gates.
