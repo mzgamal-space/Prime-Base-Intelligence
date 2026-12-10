@@ -43,6 +43,8 @@ class ActualizerStepResult:
     iterations: int
     actualized: bool
     v_t_history: List[float]
+    active_indices: Optional[np.ndarray] = None
+    selected_c_inf: Optional[float] = None
 
 
 class NumpyActualizerEngine:
@@ -316,4 +318,230 @@ class NumpyActualizerEngine:
             iterations=iters,
             actualized=actualized,
             v_t_history=v_t_history,
+        )
+
+    def steer_sparse(
+        self,
+        active_idx: np.ndarray,
+        active_logits: np.ndarray,
+        history: Optional[List[int]] = None,
+        target_tokens: Optional[Set[int]] = None,
+        W_D: Optional[np.ndarray] = None,
+        k_D: Optional[float] = None,
+        active_c_inf: Optional[np.ndarray] = None,
+        pgsa_drift_weight: float = 0.35,
+        return_full_distribution: bool = False,
+    ) -> ActualizerStepResult:
+        """
+        Zero-O(V)-allocation Stage 3 & 4 Banach contraction + Vacuum Brake + Ultrafilter Snap.
+        Executes exclusively over A surviving active tokens (A << V) with precomputed
+        static drift and closed-form inner-loop H_canon(W_half @ alpha) (exact parity with steer()).
+        """
+        idx_arr = np.asarray(active_idx, dtype=np.int64)
+        val_arr = np.asarray(active_logits, dtype=np.float64)
+        n_act = len(idx_arr)
+        if n_act == 0 or n_act != len(val_arr):
+            raise ValueError("active_idx and active_logits must be non-empty 1D arrays of equal length.")
+
+        hist = history or []
+        tgts = target_tokens or set()
+        W_use = self.W_D if W_D is None else np.asarray(W_D, dtype=np.float64)
+        w_diag = np.diag(W_use)
+        off_diag = float(np.sum(np.abs(W_use)) - np.sum(np.abs(w_diag)))
+        is_diag = off_diag <= 1e-12
+        if is_diag:
+            wh_diag = np.sqrt(w_diag)
+            W_half = np.diag(wh_diag)
+        else:
+            wh_diag = None
+            W_half = _matrix_sqrt_spd(W_use)
+        target_radius = 1.0 / math.sqrt(float(np.mean(w_diag)))
+        k_use = self.k_D if k_D is None else float(k_D)
+        one_minus_k = 1.0 - k_use
+        cinf_arr = np.asarray(active_c_inf, dtype=np.float64) if active_c_inf is not None else None
+
+        active_map: Dict[int, int] = {int(tok): i for i, tok in enumerate(idx_arr)}
+        U = self._softmax(val_arr)
+
+        # Precompute loop-invariant lookback, target masks, and static drift D_static
+        lookback = hist[-8:]
+        n_lb = max(1, len(lookback))
+        lb_pos = [active_map[t] for t in lookback if t in active_map]
+        has_tgt = any(0 <= t < self.V for t in tgts)
+        tgt_pos = np.array([active_map[t] for t in tgts if t in active_map], dtype=np.int64)
+        has_tgt_in_active = len(tgt_pos) > 0
+
+        D_static = np.zeros(n_act, dtype=np.float64)
+        if lookback:
+            for step_back, tok in enumerate(reversed(lookback)):
+                pos = active_map.get(tok, -1)
+                if pos >= 0:
+                    D_static[pos] += self.w_O * self.rep_penalty * math.exp(-0.4 * step_back)
+        if has_tgt:
+            off_target = np.ones(n_act, dtype=np.float64)
+            if has_tgt_in_active:
+                off_target[tgt_pos] = 0.0
+            D_static += self.w_J * self.glob_penalty * off_target
+            if has_tgt_in_active:
+                D_static[tgt_pos] = np.maximum(0.0, D_static[tgt_pos] - self.w_M * 0.4)
+        if cinf_arr is not None and pgsa_drift_weight > 0.0:
+            D_static += float(pgsa_drift_weight) * cinf_arr
+
+        inv_log_V = 1.0 / max(1.0, math.log(self.V))
+        inv_tau_brake = 1.0 / self.tau_brake
+        inv_tau_caus = 1.0 / max(1.0, self.tau_brake)
+        neg_wK_inv_logV = -self.w_K * inv_log_V
+        w_P = self.w_P
+        contra_lam = self.contradiction_lambda
+        v_inf_ceil = self.v_inf_ceiling
+
+        # Pre-allocate scratch buffers once for zero-allocation Banach loop
+        safe_U = np.empty(n_act, dtype=np.float64)
+        log_U = np.empty(n_act, dtype=np.float64)
+        D_buf = np.empty(n_act, dtype=np.float64)
+        tmp_buf = np.empty(n_act, dtype=np.float64)
+        U_next = np.empty(n_act, dtype=np.float64)
+        if wh_diag is not None:
+            wh0, wh1, wh2, wh3, wh4 = (
+                float(wh_diag[0]), float(wh_diag[1]), float(wh_diag[2]), float(wh_diag[3]), float(wh_diag[4])
+            )
+
+        v_t_history: List[float] = []
+        w_caus = 1.0
+        truth_cost = 0.0
+        iters = 0
+        omega_e = 0.0
+
+        def _compute_alpha(u_vec: np.ndarray, max_val: float, log_u_vec: np.ndarray) -> Tuple[float, float, float, float, float]:
+            if lb_pos:
+                rep_hits = 0
+                for p_i in lb_pos:
+                    if u_vec[p_i] > 1e-6:
+                        rep_hits += 1
+                rep_density = rep_hits / n_lb
+            else:
+                rep_density = 0.0
+            p_O = 0.05 if (1.0 - rep_density) < 0.05 else (1.0 - rep_density)
+            p_J = (float(u_vec[tgt_pos].sum()) if has_tgt_in_active else 0.0) if has_tgt else max_val
+
+            entropy = -float(np.dot(u_vec, log_u_vec))
+            n_gt12 = int(np.count_nonzero(u_vec > 1e-12))
+            max_ent = max(1e-6, math.log(2 if n_gt12 < 2 else n_gt12))
+            ent_ratio = entropy / max_ent
+            if ent_ratio > 1.0:
+                ent_ratio = 1.0
+            p_K = 0.05 if (1.0 - ent_ratio) < 0.05 else (1.0 - ent_ratio)
+            p_M = 0.05 if (1.0 - max_val * 0.5) < 0.05 else (1.0 - max_val * 0.5)
+            p_P = 0.05 if max_val < 0.05 else max_val
+
+            norm_sq = p_O * p_O + p_J * p_J + p_K * p_K + p_M * p_M + p_P * p_P
+            scale = target_radius / math.sqrt(norm_sq)
+            return p_O * scale, p_J * scale, p_K * scale, p_M * scale, p_P * scale
+
+        for it in range(1, self.max_iters + 1):
+            iters = it
+            max_u = float(U.max())
+            np.maximum(U, 1e-300, out=safe_U)
+            np.log(safe_U, out=log_U)
+
+            a0, a1, a2, a3, a4 = _compute_alpha(U, max_u, log_U)
+
+            if wh_diag is not None:
+                t0, t1, t2, t3, t4 = wh0 * a0, wh1 * a1, wh2 * a2, wh3 * a3, wh4 * a4
+            else:
+                a_tilde = W_half @ np.array([a0, a1, a2, a3, a4], dtype=np.float64)
+                t0, t1, t2, t3, t4 = float(a_tilde[0]), float(a_tilde[1]), float(a_tilde[2]), float(a_tilde[3]), float(a_tilde[4])
+
+            tnorm2 = t0 * t0 + t1 * t1 + t2 * t2 + t3 * t3 + t4 * t4
+            tmean = 0.2 * (t0 + t1 + t2 + t3 + t4)
+            tvar = 0.2 * ((t0 - tmean) ** 2 + (t1 - tmean) ** 2 + (t2 - tmean) ** 2 + (t3 - tmean) ** 2 + (t4 - tmean) ** 2)
+            s_drift = (1.0 - tnorm2) ** 2 + tvar
+
+            raw_v = (1.0 - s_drift) * (0.7 + 0.3 * max_u) if s_drift < 1.0 else 0.0
+            v_t = v_inf_ceil if raw_v > v_inf_ceil else raw_v
+            v_t_history.append(v_t)
+
+            omega_e = 2.0 * v_t - 1.0
+            if omega_e > 1.0:
+                omega_e = 1.0
+            elif omega_e < -1.0:
+                omega_e = -1.0
+
+            # In-place drift vector computation via scratch buffers
+            np.multiply(log_U, neg_wK_inv_logV, out=tmp_buf)
+            np.maximum(tmp_buf, 0.0, out=tmp_buf)
+            np.add(D_static, tmp_buf, out=D_buf)
+            if max_u > 0.0:
+                np.subtract(max_u, U, out=tmp_buf)
+                np.abs(tmp_buf, out=tmp_buf)
+                tmp_buf *= (w_P / max_u)
+                D_buf += tmp_buf
+            if omega_e < 0.0:
+                D_buf *= math.exp(contra_lam * (-omega_e))
+            elif omega_e > 0.0:
+                D_buf *= math.exp(-0.3 * omega_e)
+
+            expected_drift = float(np.dot(U, D_buf))
+            w_caus *= math.exp(-expected_drift * inv_tau_caus)
+
+            np.multiply(D_buf, -inv_tau_brake, out=tmp_buf)
+            np.exp(tmp_buf, out=tmp_buf)
+            np.multiply(U, tmp_buf, out=tmp_buf)
+            b_sum = float(tmp_buf.sum())
+            if b_sum > 1e-300:
+                tmp_buf *= (one_minus_k / b_sum)
+                np.multiply(U, k_use, out=U_next)
+                U_next += tmp_buf
+            else:
+                U_next[:] = U
+
+            s_next = float(U_next.sum())
+            if s_next > 0.0:
+                U_next *= (1.0 / s_next)
+
+            np.subtract(U_next, U, out=tmp_buf)
+            c_valid = math.sqrt(float(np.dot(tmp_buf, tmp_buf)))
+            c_contra = expected_drift * (math.exp(-omega_e) - 1.0) if omega_e < 0.0 else 0.0
+            truth_cost += c_valid + c_contra + expected_drift * 0.1
+
+            U, U_next = U_next, U
+            if c_valid <= self.delta_act and it >= 3:
+                break
+        else:
+            truth_cost *= 1.5
+
+        np.maximum(U, 1e-300, out=safe_U)
+        np.log(safe_U, out=log_U)
+        alpha_final = np.array(_compute_alpha(U, float(U.max()), log_U), dtype=np.float64)
+        bif_final = check_dual_condition_bifurcation(
+            alpha_final, W_use, tau_bif=self.tau_bif, W_half=W_half
+        )
+        v_final = v_t_history[-1] if v_t_history else 0.0
+
+        local_sel = int(np.argmax(U))
+        selected = int(idx_arr[local_sel])
+        selected_c_inf = float(cinf_arr[local_sel]) if cinf_arr is not None else None
+        actualized = bool(bif_final.crystallized or (bif_final.pitchfork_safe and float(np.max(U)) > 0.15))
+
+        if return_full_distribution:
+            U_out = np.zeros(self.V, dtype=np.float64)
+            U_out[idx_arr] = U
+        else:
+            U_out = U
+
+        return ActualizerStepResult(
+            selected_token=selected,
+            distribution=U_out,
+            alpha_coords=alpha_final,
+            bifurcation=bif_final,
+            valuation_v_t=v_final,
+            v_inf_ceiling=self.v_inf_ceiling,
+            omega_e=omega_e,
+            w_caus=w_caus,
+            truth_cost=truth_cost,
+            iterations=iters,
+            actualized=actualized,
+            v_t_history=v_t_history,
+            active_indices=idx_arr,
+            selected_c_inf=selected_c_inf,
         )

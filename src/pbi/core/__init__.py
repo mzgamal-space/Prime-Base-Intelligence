@@ -26,11 +26,18 @@ from pbi.core.fdsa import (
     DEFAULT_REFERENCE_LIBRARY,
     FDSAResult,
     ReferenceDomain,
+    SparseFDSAResult,
     VectorizedFDSAPruner,
     verify_isomorphic_pullback,
 )
 from pbi.core.pcm6 import PCM6Manifold, PCM6Projection
-from pbi.core.pipeline import PBIPipeline, PipelineConfig, PipelineResult, verify_ordinal_canonicality
+from pbi.core.pipeline import (
+    ClusteredPipelineResult,
+    PBIPipeline,
+    PipelineConfig,
+    PipelineResult,
+    verify_ordinal_canonicality,
+)
 from pbi.core.primes import (
     EQUILIBRIUM_ALPHA,
     PRIME_ORDER,
@@ -45,7 +52,15 @@ from pbi.core.primes import (
     pullback_b_cost,
     taylor_violation_tensor,
 )
-from pbi.core.qca import QCACluster, QCANode, QCAResult, QuenchClusterEngine, quench_temperature_rgg
+from pbi.core.qca import (
+    ClusteredLMHeadQCA,
+    ClusteredProbeResult,
+    QCACluster,
+    QCANode,
+    QCAResult,
+    QuenchClusterEngine,
+    quench_temperature_rgg,
+)
 from pbi.core.question_ops import (
     CANONICAL_QUESTION_OPS,
     OP_BY_NAME,
@@ -92,11 +107,14 @@ __all__ = [
     "DEFAULT_REFERENCE_LIBRARY",
     "CONTEXT_PROFILES",
     "FDSAResult",
+    "SparseFDSAResult",
     "VectorizedFDSAPruner",
     "verify_isomorphic_pullback",
     "QCANode",
     "QCACluster",
     "QCAResult",
+    "ClusteredProbeResult",
+    "ClusteredLMHeadQCA",
     "quench_temperature_rgg",
     "QuenchClusterEngine",
     "ActualizerStepResult",
@@ -105,6 +123,7 @@ __all__ = [
     "PCM6Manifold",
     "PipelineConfig",
     "PipelineResult",
+    "ClusteredPipelineResult",
     "PBIPipeline",
     "verify_ordinal_canonicality",
 ]

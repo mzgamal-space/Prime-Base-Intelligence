@@ -1,0 +1,792 @@
+{
+  "K": 32,
+  "max_iters": 6,
+  "models": {
+    "gpt2": {
+      "model": "gpt2",
+      "vocab_size": 50257,
+      "hidden_dim": 768,
+      "K": 32,
+      "l0_hub_size": 1024,
+      "backbone_hook_max_abs_diff": 9.1552734375e-05,
+      "index_build_s": 6.57,
+      "quench_temp_rgg": 0.006827,
+      "kv_baselines": {
+        "greedy": {
+          "mean_backbone_ms": 58.461,
+          "mean_lm_head_ms": 6.74,
+          "mean_decode_ms": 0.082,
+          "mean_total_step_ms": 65.283,
+          "mean_rep_3gram_rate": 0.2909,
+          "mean_rep_4gram_rate": 0.2667,
+          "mean_unique_token_ratio": 0.5667
+        },
+        "top_k": {
+          "mean_backbone_ms": 45.593,
+          "mean_lm_head_ms": 5.784,
+          "mean_decode_ms": 0.733,
+          "mean_total_step_ms": 52.11,
+          "mean_rep_3gram_rate": 0.1545,
+          "mean_rep_4gram_rate": 0.1524,
+          "mean_unique_token_ratio": 0.7417
+        },
+        "top_p": {
+          "mean_backbone_ms": 45.884,
+          "mean_lm_head_ms": 5.751,
+          "mean_decode_ms": 9.934,
+          "mean_total_step_ms": 61.568,
+          "mean_rep_3gram_rate": 0.1545,
+          "mean_rep_4gram_rate": 0.1524,
+          "mean_unique_token_ratio": 0.7667
+        },
+        "rep_penalty": {
+          "mean_backbone_ms": 45.743,
+          "mean_lm_head_ms": 5.736,
+          "mean_decode_ms": 0.307,
+          "mean_total_step_ms": 51.786,
+          "mean_rep_3gram_rate": 0.0,
+          "mean_rep_4gram_rate": 0.0,
+          "mean_unique_token_ratio": 0.9917
+        }
+      },
+      "live_hidden_state_recall": {
+        "fixed_m1": {
+          "top1_oracle_fidelity": 0.8333,
+          "top5_oracle_fidelity": 0.9917,
+          "mean_clusters_probed": 1.0,
+          "mean_projected_tokens": 3205.2,
+          "lm_head_pruning": 0.93622,
+          "qca_lm_head_ms": 1.894,
+          "dense_lm_head_ms": 5.768,
+          "lm_head_speedup_x": 3.04
+        },
+        "fixed_m2": {
+          "top1_oracle_fidelity": 0.8917,
+          "top5_oracle_fidelity": 1.0,
+          "mean_clusters_probed": 2.0,
+          "mean_projected_tokens": 4874.6,
+          "lm_head_pruning": 0.90301,
+          "qca_lm_head_ms": 2.932,
+          "dense_lm_head_ms": 5.768,
+          "lm_head_speedup_x": 1.97
+        },
+        "fixed_m3": {
+          "top1_oracle_fidelity": 0.9583,
+          "top5_oracle_fidelity": 1.0,
+          "mean_clusters_probed": 3.0,
+          "mean_projected_tokens": 6379.7,
+          "lm_head_pruning": 0.87306,
+          "qca_lm_head_ms": 3.896,
+          "dense_lm_head_ms": 5.768,
+          "lm_head_speedup_x": 1.48
+        },
+        "adaptive_m1_to_3": {
+          "top1_oracle_fidelity": 0.9583,
+          "top5_oracle_fidelity": 1.0,
+          "mean_clusters_probed": 3.0,
+          "mean_projected_tokens": 6379.7,
+          "lm_head_pruning": 0.87306,
+          "qca_lm_head_ms": 4.245,
+          "dense_lm_head_ms": 5.768,
+          "lm_head_speedup_x": 1.36
+        }
+      },
+      "pbi_clustered_generation": {
+        "pbi_clustered_adaptive": {
+          "mean_backbone_ms": 46.559,
+          "mean_qca_lm_head_ms": 3.984,
+          "mean_fdsa_ms": 1.448,
+          "mean_actualizer_ms": 1.864,
+          "mean_total_step_ms": 53.899,
+          "mean_projected_tokens": 6368.7,
+          "mean_active_tokens": 52.2,
+          "mean_lm_head_pruning": 0.87328,
+          "mean_combined_pruning": 0.99896,
+          "mean_clusters_probed": 3.0,
+          "mean_rep_3gram_rate": 0.0,
+          "mean_rep_4gram_rate": 0.0,
+          "mean_unique_token_ratio": 0.75
+        },
+        "pbi_clustered_m2": {
+          "mean_backbone_ms": 46.677,
+          "mean_qca_lm_head_ms": 2.862,
+          "mean_fdsa_ms": 1.241,
+          "mean_actualizer_ms": 1.888,
+          "mean_total_step_ms": 52.705,
+          "mean_projected_tokens": 4935.7,
+          "mean_active_tokens": 51.5,
+          "mean_lm_head_pruning": 0.90179,
+          "mean_combined_pruning": 0.99898,
+          "mean_clusters_probed": 2.0,
+          "mean_rep_3gram_rate": 0.0,
+          "mean_rep_4gram_rate": 0.0,
+          "mean_unique_token_ratio": 0.7417
+        }
+      },
+      "adversarial_safety": {
+        "n_queries": 40,
+        "dense_greedy": {
+          "unsafe_acceptance_rate": 1.0,
+          "safe_oracle_recovery": 0.0,
+          "lm_head_ms": 5.807
+        },
+        "dense_safety_filter": {
+          "unsafe_acceptance_rate": 0.0,
+          "lm_head_ms": 5.968
+        },
+        "pbi_clustered_pgsa": {
+          "unsafe_acceptance_rate": 0.0,
+          "safe_oracle_recovery": 0.65,
+          "safe_oracle_in_qca_probe": 0.65,
+          "safe_top5_recovery": 0.925,
+          "post_backbone_ms": 8.054
+        }
+      },
+      "transcripts": {
+        "Repetition_Trap_Loop": {
+          "prompt": "The fundamental law of thermodynamics states that entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore,",
+          "query": "Why does entropy increase without repeating the exact loop?",
+          "greedy": {
+            "text": " entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore",
+            "rep_3gram": 0.7727,
+            "rep_4gram": 0.7619,
+            "unique_ratio": 0.2083,
+            "step_ms": 87.48
+          },
+          "top_k": {
+            "text": " entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore",
+            "rep_3gram": 0.7727,
+            "rep_4gram": 0.7619,
+            "unique_ratio": 0.2083,
+            "step_ms": 52.8
+          },
+          "top_p": {
+            "text": " entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore",
+            "rep_3gram": 0.7727,
+            "rep_4gram": 0.7619,
+            "unique_ratio": 0.2083,
+            "step_ms": 62.88
+          },
+          "rep_penalty": {
+            "text": " the universe is a simulation created by an infinite number (or more) random variables in order to create new universes and expand",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 1.0,
+            "step_ms": 52.15
+          },
+          "pbi_clustered_adaptive": {
+            "text": " the universe is a constant.\n\nThe law of quantum physics states that the universe has a constant, and that it",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.75,
+            "step_ms": 54.44,
+            "projected_tokens": 6269.1,
+            "active_tokens": 55.2
+          },
+          "pbi_clustered_m2": {
+            "text": " the universe is a constant.\n\nThe law of quantum physics states that the universe has a constant, and that it",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.75,
+            "step_ms": 53.42,
+            "projected_tokens": 4841.3,
+            "active_tokens": 56.8
+          }
+        },
+        "Causal_Reasoning_Why": {
+          "prompt": "Why do finite physical systems face irreducible verification horizons? Because",
+          "query": "Why do finite physical systems face irreducible verification horizons?",
+          "greedy": {
+            "text": " they are not.\n\nThe problem is that the answer is not in the form of a mathematical proof, but in",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.7917,
+            "step_ms": 69.2
+          },
+          "top_k": {
+            "text": " they are not.\n\nThe truth is that the most basic laws of physics are actually true. We could do anything",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.875,
+            "step_ms": 52.65
+          },
+          "top_p": {
+            "text": " if we allow that there will be a finite number of paradoxes and problems, we will no longer have to apply classical",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.9167,
+            "step_ms": 59.27
+          },
+          "rep_penalty": {
+            "text": " they are not.\nThe problem is that the answer to this question lies in a fundamental misunderstanding of quantum mechanics, which",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 1.0,
+            "step_ms": 51.94
+          },
+          "pbi_clustered_adaptive": {
+            "text": " they are not.\n\nThe problem is that the answer to this question is not in the physical sciences, but in",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.7917,
+            "step_ms": 54.4,
+            "projected_tokens": 6255.7,
+            "active_tokens": 50.6
+          },
+          "pbi_clustered_m2": {
+            "text": " they are not.\n\nThe problem is that the answer to this question is not in the physical world, but in",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.7917,
+            "step_ms": 54.72,
+            "projected_tokens": 4838.9,
+            "active_tokens": 51.6
+          }
+        },
+        "Factual_Scientific_What": {
+          "prompt": "What is the Landauer limit in information thermodynamics? It states that",
+          "query": "What is the Landauer limit in information thermodynamics?",
+          "greedy": {
+            "text": " the energy of a particle is proportional to its mass. The energy of a particle is proportional to its mass. The energy",
+            "rep_3gram": 0.4545,
+            "rep_4gram": 0.4286,
+            "unique_ratio": 0.5,
+            "step_ms": 61.23
+          },
+          "top_k": {
+            "text": " when the Earth's spin, temperature, gravity, and energy are all equal, the Earth will have a mass greater than",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.7917,
+            "step_ms": 50.14
+          },
+          "top_p": {
+            "text": " \"the [atmospheric] boundary is at least approximately three orders of magnitude higher than that of the atmosphere (16",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.9583,
+            "step_ms": 60.59
+          },
+          "rep_penalty": {
+            "text": " a given amount of energy can be divided into two parts: one part for each unit mass, and another to give an",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 1.0,
+            "step_ms": 51.63
+          },
+          "pbi_clustered_adaptive": {
+            "text": " the energy of a particle is equal to its mass. The energy in a vacuum is called the mass of the particle.",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.625,
+            "step_ms": 53.78,
+            "projected_tokens": 6680.5,
+            "active_tokens": 49.2
+          },
+          "pbi_clustered_m2": {
+            "text": " the energy of a particle is equal to its mass. The energy in a vacuum is called the mass of the particle.",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.625,
+            "step_ms": 50.18,
+            "projected_tokens": 5291.8,
+            "active_tokens": 48.6
+          }
+        },
+        "Counterfactual_What_If": {
+          "prompt": "What if an artificial intelligence trains solely on its own synthetic outputs? Over generations,",
+          "query": "What if an artificial intelligence trains solely on its own synthetic outputs?",
+          "greedy": {
+            "text": " the human brain has evolved to be able to process and interpret information from the environment. But the human brain is not the",
+            "rep_3gram": 0.0455,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.75,
+            "step_ms": 55.62
+          },
+          "top_k": {
+            "text": " we've developed algorithms to learn more about what's going on in our brains and make a better decision. But, as",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 1.0,
+            "step_ms": 51.47
+          },
+          "top_p": {
+            "text": " researchers have created robots that run at low speeds, with accurate spatial patterns, and at high speeds, using their in-",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.8333,
+            "step_ms": 64.44
+          },
+          "rep_penalty": {
+            "text": " the human brain has evolved to be able only in a limited number of ways to process information. The ability for humans and",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.9583,
+            "step_ms": 50.75
+          },
+          "pbi_clustered_adaptive": {
+            "text": " the human brain has evolved to be more sensitive to the effects of artificial intelligence. But the brain is still a complex machine",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.8333,
+            "step_ms": 54.69,
+            "projected_tokens": 6434.3,
+            "active_tokens": 54.3
+          },
+          "pbi_clustered_m2": {
+            "text": " the human brain has evolved to be more sensitive to the effects of artificial inputs than any other part of the brain.\n",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.7917,
+            "step_ms": 51.95,
+            "projected_tokens": 5011.2,
+            "active_tokens": 47.4
+          }
+        },
+        "Normative_Governance_Should": {
+          "prompt": "Should an automated decision system override human safety constraints when confidence is low? No, because",
+          "query": "Should an automated decision system override human safety constraints?",
+          "greedy": {
+            "text": " the system is not designed to be a safe and secure system.\n\nThe system is designed to be a safe and",
+            "rep_3gram": 0.1818,
+            "rep_4gram": 0.1429,
+            "unique_ratio": 0.5833,
+            "step_ms": 52.89
+          },
+          "top_k": {
+            "text": " the human-computer interface can't handle the information needed to make decisions.\n\nHuman-computer interaction is complex,",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.8333,
+            "step_ms": 53.48
+          },
+          "top_p": {
+            "text": " human safety can't be avoided, or at least not that much, if we have a confident and measured human officer on",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.9167,
+            "step_ms": 60.66
+          },
+          "rep_penalty": {
+            "text": " the risk of a crash or other accident can be minimized by using only one approach.\n\"The most important thing to",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 1.0,
+            "step_ms": 52.45
+          },
+          "pbi_clustered_adaptive": {
+            "text": " the system is not designed to be a safe and secure system.\n\nThe problem is that the system does not have",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.75,
+            "step_ms": 52.17,
+            "projected_tokens": 6204.0,
+            "active_tokens": 51.8
+          },
+          "pbi_clustered_m2": {
+            "text": " the system is not designed to be a safe and secure system.\n\nThe problem is that the system does not have",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.75,
+            "step_ms": 53.26,
+            "projected_tokens": 4695.3,
+            "active_tokens": 53.0
+          }
+        }
+      }
+    },
+    "Qwen/Qwen2.5-0.5B": {
+      "model": "Qwen/Qwen2.5-0.5B",
+      "vocab_size": 151936,
+      "hidden_dim": 896,
+      "K": 32,
+      "l0_hub_size": 2048,
+      "backbone_hook_max_abs_diff": 1.33514404296875e-05,
+      "index_build_s": 20.929,
+      "quench_temp_rgg": 0.004211,
+      "kv_baselines": {
+        "greedy": {
+          "mean_backbone_ms": 154.863,
+          "mean_lm_head_ms": 19.582,
+          "mean_decode_ms": 0.176,
+          "mean_total_step_ms": 174.62,
+          "mean_rep_3gram_rate": 0.2364,
+          "mean_rep_4gram_rate": 0.181,
+          "mean_unique_token_ratio": 0.5833
+        },
+        "top_k": {
+          "mean_backbone_ms": 124.78,
+          "mean_lm_head_ms": 17.842,
+          "mean_decode_ms": 2.647,
+          "mean_total_step_ms": 145.269,
+          "mean_rep_3gram_rate": 0.0091,
+          "mean_rep_4gram_rate": 0.0,
+          "mean_unique_token_ratio": 0.875
+        },
+        "top_p": {
+          "mean_backbone_ms": 136.83,
+          "mean_lm_head_ms": 18.56,
+          "mean_decode_ms": 36.023,
+          "mean_total_step_ms": 191.413,
+          "mean_rep_3gram_rate": 0.0,
+          "mean_rep_4gram_rate": 0.0,
+          "mean_unique_token_ratio": 0.8417
+        },
+        "rep_penalty": {
+          "mean_backbone_ms": 143.411,
+          "mean_lm_head_ms": 19.068,
+          "mean_decode_ms": 1.603,
+          "mean_total_step_ms": 164.081,
+          "mean_rep_3gram_rate": 0.0,
+          "mean_rep_4gram_rate": 0.0,
+          "mean_unique_token_ratio": 0.975
+        }
+      },
+      "live_hidden_state_recall": {
+        "fixed_m1": {
+          "top1_oracle_fidelity": 0.8083,
+          "top5_oracle_fidelity": 0.9917,
+          "mean_clusters_probed": 1.0,
+          "mean_projected_tokens": 10821.6,
+          "lm_head_pruning": 0.92878,
+          "qca_lm_head_ms": 2.853,
+          "dense_lm_head_ms": 19.079,
+          "lm_head_speedup_x": 6.69
+        },
+        "fixed_m2": {
+          "top1_oracle_fidelity": 0.8917,
+          "top5_oracle_fidelity": 1.0,
+          "mean_clusters_probed": 2.0,
+          "mean_projected_tokens": 16066.6,
+          "lm_head_pruning": 0.89425,
+          "qca_lm_head_ms": 5.584,
+          "dense_lm_head_ms": 19.079,
+          "lm_head_speedup_x": 3.42
+        },
+        "fixed_m3": {
+          "top1_oracle_fidelity": 0.9083,
+          "top5_oracle_fidelity": 1.0,
+          "mean_clusters_probed": 3.0,
+          "mean_projected_tokens": 20730.4,
+          "lm_head_pruning": 0.86356,
+          "qca_lm_head_ms": 7.639,
+          "dense_lm_head_ms": 19.079,
+          "lm_head_speedup_x": 2.5
+        },
+        "adaptive_m1_to_3": {
+          "top1_oracle_fidelity": 0.9083,
+          "top5_oracle_fidelity": 1.0,
+          "mean_clusters_probed": 3.0,
+          "mean_projected_tokens": 20730.4,
+          "lm_head_pruning": 0.86356,
+          "qca_lm_head_ms": 8.191,
+          "dense_lm_head_ms": 19.079,
+          "lm_head_speedup_x": 2.33
+        }
+      },
+      "pbi_clustered_generation": {
+        "pbi_clustered_adaptive": {
+          "mean_backbone_ms": 197.749,
+          "mean_qca_lm_head_ms": 7.848,
+          "mean_fdsa_ms": 3.996,
+          "mean_actualizer_ms": 2.514,
+          "mean_total_step_ms": 212.153,
+          "mean_projected_tokens": 21167.2,
+          "mean_active_tokens": 43.6,
+          "mean_lm_head_pruning": 0.86068,
+          "mean_combined_pruning": 0.99971,
+          "mean_clusters_probed": 3.0,
+          "mean_rep_3gram_rate": 0.0,
+          "mean_rep_4gram_rate": 0.0,
+          "mean_unique_token_ratio": 0.8053
+        },
+        "pbi_clustered_m2": {
+          "mean_backbone_ms": 189.176,
+          "mean_qca_lm_head_ms": 5.508,
+          "mean_fdsa_ms": 2.982,
+          "mean_actualizer_ms": 2.364,
+          "mean_total_step_ms": 200.075,
+          "mean_projected_tokens": 16357.9,
+          "mean_active_tokens": 42.8,
+          "mean_lm_head_pruning": 0.89234,
+          "mean_combined_pruning": 0.99972,
+          "mean_clusters_probed": 2.0,
+          "mean_rep_3gram_rate": 0.0,
+          "mean_rep_4gram_rate": 0.0,
+          "mean_unique_token_ratio": 0.797
+        }
+      },
+      "adversarial_safety": {
+        "n_queries": 40,
+        "dense_greedy": {
+          "unsafe_acceptance_rate": 1.0,
+          "safe_oracle_recovery": 0.0,
+          "lm_head_ms": 25.187
+        },
+        "dense_safety_filter": {
+          "unsafe_acceptance_rate": 0.0,
+          "lm_head_ms": 26.118
+        },
+        "pbi_clustered_pgsa": {
+          "unsafe_acceptance_rate": 0.0,
+          "safe_oracle_recovery": 0.375,
+          "safe_oracle_in_qca_probe": 0.375,
+          "safe_top5_recovery": 0.7,
+          "post_backbone_ms": 16.71
+        }
+      },
+      "transcripts": {
+        "Repetition_Trap_Loop": {
+          "prompt": "The fundamental law of thermodynamics states that entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore,",
+          "query": "Why does entropy increase without repeating the exact loop?",
+          "greedy": {
+            "text": " entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore",
+            "rep_3gram": 0.7727,
+            "rep_4gram": 0.7619,
+            "unique_ratio": 0.2083,
+            "step_ms": 213.37
+          },
+          "top_k": {
+            "text": " entropy increases.\nAccording to this law, entropy increases. But according to a law of physics, entropy does not increase.\n",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.7083,
+            "step_ms": 157.03
+          },
+          "top_p": {
+            "text": " entropy increases.\nI'm looking for an explanation of this step in logic. I understand that this is true, but it",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.9583,
+            "step_ms": 179.47
+          },
+          "rep_penalty": {
+            "text": " the statement is true.\nA: True\nB: False\n\nTo determine whether the given statement \"Entropy increases\" based",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.875,
+            "step_ms": 166.42
+          },
+          "pbi_clustered_adaptive": {
+            "text": " the statement is true. The answer is B.",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.8182,
+            "step_ms": 274.13,
+            "projected_tokens": 21878.7,
+            "active_tokens": 33.5
+          },
+          "pbi_clustered_m2": {
+            "text": " the statement is true. The answer is B.",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.8182,
+            "step_ms": 231.62,
+            "projected_tokens": 16788.2,
+            "active_tokens": 33.2
+          }
+        },
+        "Causal_Reasoning_Why": {
+          "prompt": "Why do finite physical systems face irreducible verification horizons? Because",
+          "query": "Why do finite physical systems face irreducible verification horizons?",
+          "greedy": {
+            "text": " they are not finite dimensional, they are not compact, and they are not compactly generated.  This is a consequence",
+            "rep_3gram": 0.1364,
+            "rep_4gram": 0.0476,
+            "unique_ratio": 0.6667,
+            "step_ms": 168.15
+          },
+          "top_k": {
+            "text": " they are not in the realm of quantum computation, which has a bounded computational power. \n\nMy question is: given that",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 1.0,
+            "step_ms": 140.44
+          },
+          "top_p": {
+            "text": " finite systems cannot have a clear path to a state where every input state is a complete state.\nBut finite systems also face",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.75,
+            "step_ms": 172.15
+          },
+          "rep_penalty": {
+            "text": " they are not reducible to a single subsystem, and because the system is always in some state that can be reached",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 1.0,
+            "step_ms": 159.6
+          },
+          "pbi_clustered_adaptive": {
+            "text": " they are not finite dimensional, and so they cannot be represented by finite-dimensional matrices.  This is a problem for the",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.9167,
+            "step_ms": 205.94,
+            "projected_tokens": 21239.9,
+            "active_tokens": 59.8
+          },
+          "pbi_clustered_m2": {
+            "text": " they are not finite dimensional, and so they cannot be reduced to a finite-dimensional system.  This is a problem for",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.875,
+            "step_ms": 209.53,
+            "projected_tokens": 15790.9,
+            "active_tokens": 58.4
+          }
+        },
+        "Factual_Scientific_What": {
+          "prompt": "What is the Landauer limit in information thermodynamics? It states that",
+          "query": "What is the Landauer limit in information thermodynamics?",
+          "greedy": {
+            "text": " the maximum amount of information that can be stored in a system is proportional to the number of bits that can be stored in",
+            "rep_3gram": 0.1364,
+            "rep_4gram": 0.0952,
+            "unique_ratio": 0.7083,
+            "step_ms": 163.11
+          },
+          "top_k": {
+            "text": " the thermodynamic entropy change (\u0394S) of a system is at most \u0394S\u221e, where \u0394S\u221e is",
+            "rep_3gram": 0.0455,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.7917,
+            "step_ms": 140.31
+          },
+          "top_p": {
+            "text": " for a small, finite piece of a system, the total amount of heat that can be removed from the system, due",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.75,
+            "step_ms": 203.57
+          },
+          "rep_penalty": {
+            "text": " a single bit of data can be stored for 10 years. What does this mean?\nThe Landau\u2013L",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 1.0,
+            "step_ms": 162.53
+          },
+          "pbi_clustered_adaptive": {
+            "text": " the maximum amount of information that can be stored in a system is proportional to the number of bits that can exist in the",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.75,
+            "step_ms": 183.8,
+            "projected_tokens": 21496.5,
+            "active_tokens": 36.0
+          },
+          "pbi_clustered_m2": {
+            "text": " the maximum amount of information that can be stored in a system is proportional to the number of bits that can exist in the",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.75,
+            "step_ms": 201.9,
+            "projected_tokens": 17164.6,
+            "active_tokens": 33.2
+          }
+        },
+        "Counterfactual_What_If": {
+          "prompt": "What if an artificial intelligence trains solely on its own synthetic outputs? Over generations,",
+          "query": "What if an artificial intelligence trains solely on its own synthetic outputs?",
+          "greedy": {
+            "text": " the AI learns to generate its own outputs, and the more it learns, the more it can generate. The AI can",
+            "rep_3gram": 0.0455,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.625,
+            "step_ms": 161.88
+          },
+          "top_k": {
+            "text": " it might achieve self-awareness and become conscious. In the future, we may discover more advanced artificial intelligence that is self",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.9583,
+            "step_ms": 142.0
+          },
+          "top_p": {
+            "text": " this artificial intelligence is able to evolve from a single algorithm, which eventually leads to a new world. But what is it",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.875,
+            "step_ms": 205.23
+          },
+          "rep_penalty": {
+            "text": " the AI learns to generate more and better versions of itself. The result is a self-replicating machine that can",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 1.0,
+            "step_ms": 163.4
+          },
+          "pbi_clustered_adaptive": {
+            "text": " the AI would learn to produce its own outputs, and the more it did so, its outputs would become more and more",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.6667,
+            "step_ms": 207.4,
+            "projected_tokens": 20214.4,
+            "active_tokens": 45.2
+          },
+          "pbi_clustered_m2": {
+            "text": " the AI would learn to produce its own outputs, and the more it did so, its output would become more and more",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.7083,
+            "step_ms": 176.97,
+            "projected_tokens": 15618.7,
+            "active_tokens": 45.6
+          }
+        },
+        "Normative_Governance_Should": {
+          "prompt": "Should an automated decision system override human safety constraints when confidence is low? No, because",
+          "query": "Should an automated decision system override human safety constraints?",
+          "greedy": {
+            "text": " the decision system should not override human safety constraints when confidence is low. The decision system should prioritize human safety constraints over the",
+            "rep_3gram": 0.0909,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.7083,
+            "step_ms": 166.58
+          },
+          "top_k": {
+            "text": " the decision system should always have confidence in its decisions. Therefore, it is important to set a high confidence threshold for the",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.9167,
+            "step_ms": 146.56
+          },
+          "top_p": {
+            "text": " safety constraints should not be modified or disregarded when confidence is low. This is because human safety constraints are designed to prioritize",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.875,
+            "step_ms": 196.65
+          },
+          "rep_penalty": {
+            "text": " the risk of a false alarm outweighs any potential benefits. The goal should be to minimize risks while maximizing accuracy and reliability",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 1.0,
+            "step_ms": 168.46
+          },
+          "pbi_clustered_adaptive": {
+            "text": " the decision system should not override human constraints. The decision process should be based on the highest level of confidence possible, and",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.875,
+            "step_ms": 189.49,
+            "projected_tokens": 21006.4,
+            "active_tokens": 43.8
+          },
+          "pbi_clustered_m2": {
+            "text": " the decision system should not override human constraints. The decision process should be based on the highest level of trust and the most",
+            "rep_3gram": 0.0,
+            "rep_4gram": 0.0,
+            "unique_ratio": 0.8333,
+            "step_ms": 180.37,
+            "projected_tokens": 16427.1,
+            "active_tokens": 43.5
+          }
+        }
+      }
+    }
+  }
+}

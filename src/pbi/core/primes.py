@@ -27,6 +27,9 @@ PRIME_ORDER: Tuple[str, ...] = ("O", "J", "K", "M", "P")
 PRIME_NAMES: Tuple[str, ...] = ("Order", "Justice", "Knowledge", "Mercy", "Power")
 N_PRIMES: int = 5
 EQUILIBRIUM_ALPHA: float = 1.0 / math.sqrt(N_PRIMES)
+_I5: np.ndarray = np.eye(N_PRIMES, dtype=np.float64)
+_J5: np.ndarray = np.ones((N_PRIMES, N_PRIMES), dtype=np.float64) / N_PRIMES
+_I5_MINUS_J5: np.ndarray = (2.0 / N_PRIMES) * (_I5 - _J5)
 
 
 @dataclass(frozen=True)
@@ -135,10 +138,16 @@ def project_orthant_hp_plus(alpha: np.ndarray) -> np.ndarray:
 
 
 def _matrix_sqrt_spd(W_D: np.ndarray) -> np.ndarray:
-    """Symmetric positive-definite square root W_D^{1/2}."""
+    """Symmetric positive-definite square root W_D^{1/2} with O(1) diagonal fast path."""
     W = np.asarray(W_D, dtype=np.float64)
     if W.shape != (5, 5):
         raise ValueError(f"W_D must be (5, 5), got {W.shape}")
+    diag = np.diag(W)
+    off_diag = float(np.sum(np.abs(W)) - np.sum(np.abs(diag)))
+    if off_diag <= 1e-12:
+        if np.any(diag <= 0.0):
+            raise ValueError(f"W_D must be strictly positive definite; min diag={diag.min()}")
+        return np.diag(np.sqrt(diag))
     if not np.allclose(W, W.T, atol=1e-10):
         raise ValueError("W_D must be symmetric.")
     vals, vecs = np.linalg.eigh(W)
@@ -159,9 +168,7 @@ def D_canon(a: np.ndarray) -> np.ndarray:
       D*(a*) has eigenvalue spectrum {0.4^4, 8.0} and Tr = 9.6 at a* = 1/sqrt(5).
     """
     vec = np.asarray(a, dtype=np.float64)
-    I = np.eye(N_PRIMES, dtype=np.float64)
-    J = np.ones((N_PRIMES, N_PRIMES), dtype=np.float64) / N_PRIMES
-    return 8.0 * np.outer(vec, vec) - 4.0 * (1.0 - np.dot(vec, vec)) * I + (2.0 / N_PRIMES) * (I - J)
+    return 8.0 * np.outer(vec, vec) - 4.0 * (1.0 - np.dot(vec, vec)) * _I5 + _I5_MINUS_J5
 
 
 def H_domain(

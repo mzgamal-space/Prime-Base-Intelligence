@@ -14,6 +14,7 @@ Maps each operator to:
 
 from __future__ import annotations
 
+import functools
 import math
 import re
 from dataclasses import dataclass
@@ -89,6 +90,42 @@ _KEYWORD_PATTERNS: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
     ("What", ("what", "define", "identity", "meaning of")),
 )
 
+_COMPILED_KEYWORD_PATTERNS: Tuple[Tuple[QuestionOperatorSpec, Tuple[re.Pattern[str], ...]], ...] = tuple(
+    (
+        OP_BY_NAME[op_name.lower()],
+        tuple(re.compile(r"\b" + re.escape(pat) + r"\b") for pat in pats),
+    )
+    for op_name, pats in _KEYWORD_PATTERNS
+)
+
+
+@functools.lru_cache(maxsize=256)
+def _parse_query_cached(
+    q_norm: str,
+) -> Tuple[Tuple[QuestionOperatorSpec, ...], Tuple[float, ...], float, str]:
+    matched: List[QuestionOperatorSpec] = []
+    remaining = q_norm
+    for spec, compiled_pats in _COMPILED_KEYWORD_PATTERNS:
+        for pat_re in compiled_pats:
+            if pat_re.search(remaining):
+                if spec not in matched:
+                    matched.append(spec)
+                remaining = pat_re.sub(" ", remaining)
+                break
+    if not matched:
+        matched = [OP_BY_NAME["what"]]
+
+    if len(matched) == 1:
+        w5 = matched[0].w5_array
+    else:
+        rest = np.mean([m.w5_array for m in matched[1:]], axis=0)
+        w5 = 0.65 * matched[0].w5_array + 0.35 * rest
+        w5 = w5 / np.sum(w5)
+
+    theta_target = float(math.atan2(w5[3], w5[1]))
+    w5_tup = tuple(float(x) for x in w5)
+    return tuple(matched), w5_tup, theta_target, matched[0].domain_lens
+
 
 class QuestionOperatorParser:
     """
@@ -118,31 +155,8 @@ class QuestionOperatorParser:
           (matched_operators, blended_w5, blended_theta_target, primary_domain_lens).
         Defaults gracefully to 'What' if no explicit interrogative token appears.
         """
-        q = query_text.strip().lower()
-        matched: List[QuestionOperatorSpec] = []
-        # Check multi-word phrases first (ordered in _KEYWORD_PATTERNS)
-        remaining = q
-        for op_name, pats in _KEYWORD_PATTERNS:
-            for pat in pats:
-                if re.search(r"\b" + re.escape(pat) + r"\b", remaining):
-                    spec = OP_BY_NAME[op_name.lower()]
-                    if spec not in matched:
-                        matched.append(spec)
-                    remaining = re.sub(r"\b" + re.escape(pat) + r"\b", " ", remaining)
-                    break
-        if not matched:
-            matched = [OP_BY_NAME["what"]]
-
-        # Primary operator dominates (0.65 if compound, 1.0 if single), remaining share 0.35
-        if len(matched) == 1:
-            w5 = matched[0].w5_array
-        else:
-            rest = np.mean([m.w5_array for m in matched[1:]], axis=0)
-            w5 = 0.65 * matched[0].w5_array + 0.35 * rest
-            w5 = w5 / np.sum(w5)
-
-        theta_target = float(math.atan2(w5[3], w5[1]))
-        return matched, w5, theta_target, matched[0].domain_lens
+        matched_tup, w5_tup, theta_target, lens = _parse_query_cached(query_text.strip().lower())
+        return list(matched_tup), np.array(w5_tup, dtype=np.float64), theta_target, lens
 
 
 def compute_pareto_excess_matrix(b_energy: float = 11.0, n_candidates: int = 500, seed: int = 2026) -> np.ndarray:

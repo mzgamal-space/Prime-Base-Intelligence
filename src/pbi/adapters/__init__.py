@@ -2,7 +2,12 @@
 
 from pbi.adapters.api_partner import GeminiPartnerAdapter, OpenAICompatiblePartnerAdapter
 from pbi.adapters.base import LogitModelAdapter, PartnerLLMAdapter
-from pbi.adapters.huggingface import HAS_HF, HuggingFaceLogitAdapter, SteeredGenerationResult
+from pbi.adapters.huggingface import (
+    HAS_HF,
+    ClusteredGenerationResult,
+    HuggingFaceLogitAdapter,
+    SteeredGenerationResult,
+)
 from pbi.adapters.simulator import OfflineMockPartnerAdapter, SimulatedAttentionAdapter
 
 __all__ = [
@@ -13,6 +18,7 @@ __all__ = [
     "HAS_HF",
     "HuggingFaceLogitAdapter",
     "SteeredGenerationResult",
+    "ClusteredGenerationResult",
     "OpenAICompatiblePartnerAdapter",
     "GeminiPartnerAdapter",
 ]

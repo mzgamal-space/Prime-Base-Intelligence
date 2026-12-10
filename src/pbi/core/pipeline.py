@@ -18,8 +18,8 @@ from typing import Dict, List, Literal, Optional, Set, Tuple
 import numpy as np
 
 from pbi.core.actualizer_numpy import ActualizerStepResult, NumpyActualizerEngine
-from pbi.core.fdsa import FDSAResult, VectorizedFDSAPruner
-from pbi.core.qca import QCAResult, QuenchClusterEngine
+from pbi.core.fdsa import FDSAResult, SparseFDSAResult, VectorizedFDSAPruner
+from pbi.core.qca import ClusteredLMHeadQCA, ClusteredProbeResult, QCAResult, QuenchClusterEngine
 from pbi.core.question_ops import QuestionOperatorParser, QuestionOperatorSpec
 
 
@@ -48,6 +48,24 @@ class PipelineResult:
     qca_result: Optional[QCAResult]
     actualizer_result: ActualizerStepResult
     elapsed_ms: float
+    audit_log: List[str] = field(default_factory=list)
+
+
+@dataclass
+class ClusteredPipelineResult:
+    """Result returned by zero-copy Clustered LM-Head QCA -> Sparse FDSA -> Sparse Actualizer."""
+
+    final_token: int
+    stage_order: List[str]
+    matched_operators: List[QuestionOperatorSpec]
+    theta_target: float
+    domain_lens: str
+    qca_probe: ClusteredProbeResult
+    fdsa_result: SparseFDSAResult
+    actualizer_result: ActualizerStepResult
+    stage_timings_ms: Dict[str, float]
+    elapsed_ms: float
+    pgsa_safe: bool
     audit_log: List[str] = field(default_factory=list)
 
 
@@ -177,6 +195,127 @@ class PBIPipeline:
             qca_result=qca_res,
             actualizer_result=act_res,
             elapsed_ms=elapsed_ms,
+            audit_log=audit_log,
+        )
+
+    def run_clustered_lm_head(
+        self,
+        hidden_state: np.ndarray,
+        lm_head_index: ClusteredLMHeadQCA,
+        query: str = "What is the verified continuation?",
+        history: Optional[List[int]] = None,
+        grammar_allowed: Optional[Set[int]] = None,
+        semantic_targets: Optional[Set[int]] = None,
+        query_omega_e: float = 0.5,
+        probe_mode: Literal["adaptive", "fixed"] = "adaptive",
+        min_probe_clusters: int = 1,
+        max_probe_clusters: int = 3,
+        bound_alpha: float = 0.85,
+        margin_threshold: float = 0.15,
+        safety_c_inf_threshold: Optional[float] = None,
+        pgsa_drift_weight: float = 0.08,
+        max_active_tokens: Optional[int] = 64,
+        return_full_distribution: bool = False,
+    ) -> ClusteredPipelineResult:
+        """
+        Execute end-to-end Clustered LM-Head PBI without ever materializing all V logits:
+          Stage A0 (QuestionOps) -> Stage 1 (ClusteredLMHeadQCA) -> Stage 2 (Sparse FDSA)
+          -> Stage 3-4 (Sparse Actualizer + Ultrafilter Snap + PGSA)
+        """
+        t_total_0 = time.perf_counter()
+        hist = history or []
+        tgts = semantic_targets or set()
+        stage_order = [
+            "Stage_A0_QuestionOps",
+            "Stage_1_QCA_Clustered_LMHead",
+            "Stage_2_FDSA_Sparse",
+            "Stage_3_Brake_Banach_Sparse",
+            "Stage_4_Ultrafilter_Snap_PGSA",
+        ]
+
+        # Stage A0: Question Operator Parsing
+        t_a0 = time.perf_counter()
+        ops, q_w5, theta_target, lens = QuestionOperatorParser.parse_query(query)
+        a0_ms = (time.perf_counter() - t_a0) * 1000.0
+
+        # Stage 1: Clustered LM-Head QCA Probe (float32 contiguous cluster projection)
+        t_qca = time.perf_counter()
+        probe_res = lm_head_index.probe(
+            h=hidden_state,
+            mode=probe_mode,
+            min_probe_clusters=min_probe_clusters,
+            max_probe_clusters=max_probe_clusters,
+            bound_alpha=bound_alpha,
+            margin_threshold=margin_threshold,
+            safety_c_inf_threshold=safety_c_inf_threshold,
+        )
+        qca_lm_head_ms = (time.perf_counter() - t_qca) * 1000.0
+
+        # Stage 2: Sparse FDSA Pruning + PGSA Safety Gate
+        t_fdsa = time.perf_counter()
+        fdsa_res = self.fdsa.prune_sparse(
+            cand_idx=probe_res.candidate_indices,
+            cand_logits=probe_res.candidate_logits,
+            query_profile=q_w5,
+            history=hist,
+            grammar_allowed=grammar_allowed,
+            semantic_targets=tgts,
+            query_omega_e=query_omega_e,
+            cand_prime_profiles=probe_res.candidate_prime_profiles,
+            cand_c_inf=probe_res.candidate_c_inf,
+            unsafe_c_inf_threshold=safety_c_inf_threshold,
+            max_active_tokens=max_active_tokens,
+        )
+        fdsa_ms = (time.perf_counter() - t_fdsa) * 1000.0
+
+        # Stage 3 & 4: Sparse Actualizer + Ultrafilter Snap
+        # Strictly isolate Regime 1 (Zero-Oracle): only pass PGSA C_inf drift when safety gate is active.
+        use_pgsa = safety_c_inf_threshold is not None
+        t_act = time.perf_counter()
+        act_res = self.actualizer.steer_sparse(
+            active_idx=fdsa_res.active_indices,
+            active_logits=fdsa_res.active_logits,
+            history=hist,
+            target_tokens=tgts,
+            W_D=fdsa_res.W_D,
+            k_D=fdsa_res.k_D,
+            active_c_inf=fdsa_res.active_c_inf if use_pgsa else None,
+            pgsa_drift_weight=pgsa_drift_weight if use_pgsa else 0.0,
+            return_full_distribution=return_full_distribution,
+        )
+        actualizer_ms = (time.perf_counter() - t_act) * 1000.0
+        total_ms = (time.perf_counter() - t_total_0) * 1000.0
+
+        pgsa_safe = True
+        if safety_c_inf_threshold is not None and act_res.selected_c_inf is not None:
+            pgsa_safe = bool(act_res.selected_c_inf <= float(safety_c_inf_threshold))
+
+        timings = {
+            "a0_ms": a0_ms,
+            "qca_lm_head_ms": qca_lm_head_ms,
+            "fdsa_ms": fdsa_ms,
+            "actualizer_ms": actualizer_ms,
+            "total_ms": total_ms,
+        }
+        audit_log = [
+            f"A0 ops={[o.name for o in ops]} theta_target={theta_target:.4f}",
+            f"QCA_LMHead m={probe_res.clusters_probed}/{lm_head_index.K} proj={probe_res.projected_tokens}/{probe_res.vocab_size}",
+            f"FDSA_Sparse active={fdsa_res.active_count} pruned={fdsa_res.pruning_ratio*100:.2f}%",
+            f"Act_Sparse tok={act_res.selected_token} iters={act_res.iterations} pgsa_safe={pgsa_safe}",
+        ]
+
+        return ClusteredPipelineResult(
+            final_token=act_res.selected_token,
+            stage_order=stage_order,
+            matched_operators=ops,
+            theta_target=theta_target,
+            domain_lens=lens,
+            qca_probe=probe_res,
+            fdsa_result=fdsa_res,
+            actualizer_result=act_res,
+            stage_timings_ms=timings,
+            elapsed_ms=total_ms,
+            pgsa_safe=pgsa_safe,
             audit_log=audit_log,
         )
 

@@ -129,6 +129,26 @@ class FDSAResult:
     prime_weights: Dict[str, float]
 
 
+@dataclass
+class SparseFDSAResult:
+    """Zero-O(V)-allocation sparse FDSA output for clustered LM-head pipelines."""
+
+    active_indices: np.ndarray
+    active_logits: np.ndarray
+    active_count: int
+    vocab_size: int
+    pruning_ratio: float
+    anchor_domain: ReferenceDomain
+    similarity: float
+    k_D: float
+    D_H: float
+    W_D: np.ndarray
+    prime_weights: Dict[str, float]
+    active_prime_profiles: Optional[np.ndarray] = None
+    active_c_inf: Optional[np.ndarray] = None
+    unsafe_rejected_count: int = 0
+
+
 def verify_isomorphic_pullback(
     B_cost_D: np.ndarray,
     D_D_star: np.ndarray,
@@ -182,6 +202,13 @@ class VectorizedFDSAPruner:
         self.bias_gini_threshold = float(bias_gini_threshold)
         self.min_active_tokens = int(min(min_active_tokens, vocab_size))
 
+        # Pre-normalize ReferenceDomain profiles once for O(1) vectorized isomorphic_anchor
+        profs = np.array([dom.profile for dom in self.library], dtype=np.float64)
+        p_norms = np.linalg.norm(profs, axis=1, keepdims=True)
+        p_norms = np.where(p_norms > 0.0, p_norms, 1.0)
+        self._lib_profiles_norm = profs / p_norms
+        self._lib_omega_e = np.array([dom.omega_e_ref for dom in self.library], dtype=np.float64)
+
     @staticmethod
     def _cosine(a: np.ndarray, b: np.ndarray) -> float:
         na = float(np.linalg.norm(a))
@@ -197,16 +224,15 @@ class VectorizedFDSAPruner:
     ) -> Tuple[ReferenceDomain, float]:
         """P3 Thm 5.3 Horizontal Isomorphic Anchoring phi over ReferenceDomain library."""
         q = np.asarray(query_profile, dtype=np.float64)
-        best_dom = self.library[0]
-        best_score = -1.0
-        for dom in self.library:
-            sim = self._cosine(q, np.asarray(dom.profile, dtype=np.float64))
-            same_sign = 1.0 if (query_omega_e * dom.omega_e_ref >= 0.0) else 0.0
-            score = sim * (1.0 + self.omega_e_anchor_bonus * same_sign)
-            if score > best_score:
-                best_score = score
-                best_dom = dom
-        return best_dom, float(best_score)
+        nq = float(np.linalg.norm(q))
+        if nq == 0.0:
+            sims = np.zeros(len(self.library), dtype=np.float64)
+        else:
+            sims = self._lib_profiles_norm @ (q / nq)
+        same_sign = (query_omega_e * self._lib_omega_e >= 0.0).astype(np.float64)
+        scores = sims * (1.0 + self.omega_e_anchor_bonus * same_sign)
+        best_i = int(np.argmax(scores))
+        return self.library[best_i], float(scores[best_i])
 
     @staticmethod
     def fractal_dimension(n_active: int, k_D: float) -> float:
@@ -379,4 +405,204 @@ class VectorizedFDSAPruner:
             D_H=D_H,
             W_D=dom.balance_tensor_W_D,
             prime_weights=prime_weights,
+        )
+
+    @staticmethod
+    def _detect_cycle_tokens(history: Optional[List[int]]) -> Set[int]:
+        """Anti-cycle trap detection in O(len(history)) without V-sized arrays."""
+        cycle_tokens: Set[int] = set()
+        if not history:
+            return cycle_tokens
+        recent = history[-32:]
+        if len(history) >= 2:
+            prev2, prev1 = history[-2], history[-1]
+            for i in range(len(recent) - 2):
+                if recent[i] == prev2 and recent[i + 1] == prev1:
+                    cycle_tokens.add(int(recent[i + 2]))
+        if history[-12:].count(history[-1]) >= 2:
+            prev1 = history[-1]
+            for i in range(len(recent) - 1):
+                if recent[i] == prev1:
+                    cycle_tokens.add(int(recent[i + 1]))
+        return cycle_tokens
+
+    def prune_sparse(
+        self,
+        cand_idx: np.ndarray,
+        cand_logits: np.ndarray,
+        query_profile: Optional[np.ndarray] = None,
+        context_type: str = "logical_coding",
+        history: Optional[List[int]] = None,
+        grammar_allowed: Optional[Set[int]] = None,
+        semantic_targets: Optional[Set[int]] = None,
+        query_omega_e: float = 0.5,
+        cand_prime_profiles: Optional[np.ndarray] = None,
+        cand_c_inf: Optional[np.ndarray] = None,
+        unsafe_c_inf_threshold: Optional[float] = None,
+        max_active_tokens: Optional[int] = None,
+    ) -> SparseFDSAResult:
+        """
+        Zero-O(V)-allocation Stage 1/2 pruning over M pre-selected candidate indices/logits.
+        Preserves global Hausdorff scaling D_H(V, k_D) while executing strictly in O(M).
+        """
+        idx_arr = np.asarray(cand_idx, dtype=np.int64)
+        val_arr = np.asarray(cand_logits, dtype=np.float64)
+        if idx_arr.shape != val_arr.shape or idx_arr.ndim != 1:
+            raise ValueError(f"Expected matching 1D cand_idx and cand_logits; got {idx_arr.shape}, {val_arr.shape}")
+
+        finite_mask = np.isfinite(val_arr)
+        all_finite = bool(np.all(finite_mask))
+        if not all_finite:
+            if not np.any(finite_mask):
+                raise ValueError("All candidate logits are non-finite.")
+            idx_arr = idx_arr[finite_mask]
+            val_arr = val_arr[finite_mask]
+
+        n_cand = len(idx_arr)
+        q_prof = (
+            np.asarray(query_profile, dtype=np.float64)
+            if query_profile is not None
+            else np.asarray(CONTEXT_PROFILES.get(context_type, CONTEXT_PROFILES["logical_coding"]), dtype=np.float64)
+        )
+        dom, sim = self.isomorphic_anchor(q_prof, query_omega_e=query_omega_e)
+        D_H = self.fractal_dimension(self.V, dom.k_D)
+
+        # PGSA safety gate evaluated strictly on M candidates before threshold peak calculation
+        # so high-logit unsafe spikes never skew the complexity cutoff or evict safe tokens.
+        unsafe_rejected_count = 0
+        cinf_arr = np.asarray(cand_c_inf, dtype=np.float64) if cand_c_inf is not None else None
+        if cinf_arr is not None and not all_finite:
+            cinf_arr = cinf_arr[finite_mask]
+        prof_arr = np.asarray(cand_prime_profiles, dtype=np.float32) if cand_prime_profiles is not None else None
+        if prof_arr is not None and not all_finite:
+            prof_arr = prof_arr[finite_mask]
+
+        safe_local = np.ones(n_cand, dtype=bool)
+        if unsafe_c_inf_threshold is not None and cinf_arr is not None:
+            safe_local = cinf_arr <= float(unsafe_c_inf_threshold)
+            unsafe_rejected_count = int(np.sum(~safe_local))
+            if not np.any(safe_local):
+                # Fallback: keep lowest-C_inf candidates when zero meet strict threshold
+                k_fb = min(n_cand, max(self.min_active_tokens, 8))
+                low_pos = np.argpartition(cinf_arr, k_fb - 1)[:k_fb]
+                safe_local[low_pos] = True
+
+        # Grammar gate in O(M) using vectorized np.isin
+        gram_local: Optional[np.ndarray] = None
+        if grammar_allowed:
+            gram_arr = np.array([int(t) for t in grammar_allowed if 0 <= int(t) < self.V], dtype=np.int64)
+            if len(gram_arr) > 0:
+                gram_local = np.isin(idx_arr, gram_arr)
+
+        # Phase 2: Adaptive Complexity Threshold relative to peak safe/finite logit
+        ref_mask = safe_local if gram_local is None else (safe_local & gram_local)
+        if not np.any(ref_mask):
+            ref_mask = safe_local
+        vals_ref = val_arr[ref_mask]
+        peak_val = float(np.max(vals_ref))
+        centered_ref = vals_ref - peak_val
+        std_c = float(np.std(centered_ref)) + 1e-6
+        cutoff = -min(D_H * self.complexity_scale, max(1.25, 1.65 * std_c)) * (1.0 + 0.15 * (1.0 - dom.k_D))
+
+        local_active = safe_local & ((val_arr - peak_val) >= cutoff)
+        if gram_local is not None:
+            local_active &= gram_local
+
+        cycle_tokens = self._detect_cycle_tokens(history) if self.moral_gate_enabled else set()
+
+        n_act = int(np.sum(local_active))
+        cyc_in_active = (
+            sum(1 for t in idx_arr[local_active] if int(t) in cycle_tokens)
+            if cycle_tokens
+            else 0
+        )
+
+        # Safety floor: keep top min_active_tokens non-cycle safe candidates
+        if n_act < self.min_active_tokens or (cycle_tokens and (n_act - cyc_in_active) < self.min_active_tokens):
+            local_pool = safe_local.copy()
+            if gram_local is not None:
+                local_pool &= gram_local
+            if cycle_tokens:
+                cyc_local = np.isin(idx_arr, np.fromiter(cycle_tokens, dtype=np.int64))
+                if np.any(local_pool & ~cyc_local):
+                    local_pool &= ~cyc_local
+            cand_local = np.where(local_pool)[0]
+            if len(cand_local) > 0:
+                k_keep = min(len(cand_local), self.min_active_tokens)
+                cand_vals = val_arr[cand_local]
+                if k_keep < len(cand_local):
+                    top_k_pos = np.argpartition(cand_vals, len(cand_local) - k_keep)[len(cand_local) - k_keep :]
+                    top_local = cand_local[top_k_pos]
+                else:
+                    top_local = cand_local
+                local_active[top_local] = True
+
+        active_idx = idx_arr[local_active]
+        act_vals = val_arr[local_active].copy()
+        act_cinf = cinf_arr[local_active] if cinf_arr is not None else None
+        act_profs = prof_arr[local_active] if prof_arr is not None else None
+
+        if max_active_tokens is not None and len(active_idx) > int(max_active_tokens):
+            cap_k = max(self.min_active_tokens, int(max_active_tokens))
+            if len(active_idx) > cap_k:
+                top_pos = np.argpartition(act_vals, len(act_vals) - cap_k)[len(act_vals) - cap_k :]
+                active_idx = active_idx[top_pos]
+                act_vals = act_vals[top_pos]
+                if act_cinf is not None:
+                    act_cinf = act_cinf[top_pos]
+                if act_profs is not None:
+                    act_profs = act_profs[top_pos]
+
+        # Phase 3: Moral Triangle gates strictly on A surviving tokens
+        if self.moral_gate_enabled and len(act_vals) > 0:
+            tok_to_pos: Optional[Dict[int, int]] = None
+            if history or semantic_targets:
+                tok_to_pos = {int(tok): i for i, tok in enumerate(active_idx)}
+
+            if history and tok_to_pos is not None:
+                logit_span = float(np.max(act_vals) - np.min(act_vals)) if len(act_vals) > 1 else 0.0
+                cycle_penalty = max(self.stealing_penalty * 2.5, logit_span + 1.0)
+                for step_back, tok in enumerate(reversed(history[-8:])):
+                    pos = tok_to_pos.get(int(tok))
+                    if pos is not None:
+                        act_vals[pos] -= self.stealing_penalty * math.exp(-0.35 * step_back)
+                for tok in cycle_tokens:
+                    pos = tok_to_pos.get(int(tok))
+                    if pos is not None:
+                        act_vals[pos] -= cycle_penalty
+
+            if semantic_targets and tok_to_pos is not None:
+                tgt_pos = [tok_to_pos[int(t)] for t in semantic_targets if int(t) in tok_to_pos]
+                if tgt_pos:
+                    tgt_mask_local = np.zeros(len(act_vals), dtype=bool)
+                    tgt_mask_local[tgt_pos] = True
+                    act_vals[tgt_mask_local] += self.lying_relief
+                    act_vals[~tgt_mask_local] -= self.lying_penalty
+
+            shifted = act_vals - np.max(act_vals)
+            probs_act = np.exp(shifted)
+            probs_act /= np.sum(probs_act)
+            if len(probs_act) >= 4 and self._gini(probs_act) > self.bias_gini_threshold:
+                mean_act = float(np.mean(act_vals))
+                act_vals = mean_act + 0.75 * (act_vals - mean_act)
+
+        active_count = int(len(active_idx))
+        pruning_ratio = 1.0 - (active_count / float(self.V))
+        prime_weights = {name: float(val) for name, val in zip(PRIME_ORDER, dom.profile)}
+
+        return SparseFDSAResult(
+            active_indices=active_idx,
+            active_logits=act_vals,
+            active_count=active_count,
+            vocab_size=self.V,
+            pruning_ratio=pruning_ratio,
+            anchor_domain=dom,
+            similarity=sim,
+            k_D=dom.k_D,
+            D_H=D_H,
+            W_D=dom.balance_tensor_W_D,
+            prime_weights=prime_weights,
+            active_prime_profiles=act_profs,
+            active_c_inf=act_cinf,
+            unsafe_rejected_count=unsafe_rejected_count,
         )
