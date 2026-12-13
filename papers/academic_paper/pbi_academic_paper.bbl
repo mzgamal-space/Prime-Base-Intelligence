@@ -1,0 +1,99 @@
+\begin{thebibliography}{10}
+
+\bibitem{abbasi2024mitigating}
+Yasin Abbasi-Yadkori, Ilja Kuzborskij, David Stutz, Andr{\'a}s Gy{\"o}rgy, Adam
+  Fisch, Arnaud Doucet, Iuliya Beloshapka, Wei-Hung Weng, Yao-Yuan Yang, Csaba
+  Szepesv{\'a}ri, Ali~Taylan Cemgil, and Nenad Tomasev.
+\newblock Mitigating {LLM} hallucinations via conformal abstention.
+\newblock {\em arXiv preprint arXiv:2405.01563v1}, 2024.
+
+\bibitem{bai2022constitutional}
+Yuntao Bai, Saurav Kadavath, Sandipan Kundu, Amanda Askell, Jackson Kernion,
+  Andy Jones, Anna Chen, Anna Goldie, Azalia Mirhoseini, Cameron McKinnon,
+  et~al.
+\newblock Constitutional ai: Harmlessness from ai feedback.
+\newblock {\em arXiv preprint arXiv:2212.08073v1}, 2022.
+
+\bibitem{feng2024kif}
+Yujie Feng, Xu~Chu, Yongxin Xu, Zexin Lu, Bo~Liu, Philip~S. Yu, and Xiao-Ming
+  Wu.
+\newblock {KIF}: Knowledge identification and fusion for language model
+  continual learning.
+\newblock {\em arXiv preprint arXiv:2408.05200v4}, 2024.
+
+\bibitem{hodel2025epistemic}
+Damian Hodel and Jevin~D. West.
+\newblock Epistemic diversity across language models mitigates knowledge
+  collapse.
+\newblock {\em arXiv preprint arXiv:2512.15011v3}, 2025.
+
+\bibitem{holtzman2019curious}
+Ari Holtzman, Jan Buys, Li~Du, Maxwell Forbes, and Yejin Choi.
+\newblock The curious case of neural text degeneration.
+\newblock {\em arXiv preprint arXiv:1904.09751v2}, 2019.
+
+\bibitem{hu2021lora}
+Edward~J. Hu, Yelong Shen, Phillip Wallis, Zeyuan Allen-Zhu, Yuanzhi Li, Shean
+  Wang, Lu~Wang, and Weizhu Chen.
+\newblock {LoRA}: Low-rank adaptation of large language models.
+\newblock {\em arXiv preprint arXiv:2106.09685v2}, 2021.
+
+\bibitem{lin2021truthfulqa}
+Stephanie Lin, Jacob Hilton, and Owain Evans.
+\newblock {TruthfulQA}: Measuring how models mimic human falsehoods.
+\newblock {\em arXiv preprint arXiv:2109.07958v2}, 2021.
+
+\bibitem{liu2024kan}
+Ziming Liu, Yixuan Wang, Sachin Vaidya, Fabian Ruehle, James Halverson, Marin
+  Solja{\v{c}}i{\'c}, Thomas~Y. Hou, and Max Tegmark.
+\newblock {KAN}: Kolmogorov-arnold networks.
+\newblock {\em arXiv preprint arXiv:2404.19756v5}, 2024.
+
+\bibitem{noureldin2026conciseness}
+Mohamed Gamal Eldin~Abdelaziz Noureldin.
+\newblock The conciseness framework: Unified epistemological and computational
+  foundations.
+\newblock \url{https://github.com/mzgamal-space/The-Conciseness-Framework},
+  2026.
+\newblock ORCID: 0009-0006-3991-1153.
+
+\bibitem{pandey2026shared}
+Manav Pandey.
+\newblock {LLMs} know they're wrong and agree anyway: The shared
+  sycophancy-lying circuit.
+\newblock {\em arXiv preprint arXiv:2604.19117v4}, 2026.
+
+\bibitem{rafailov2023direct}
+Rafael Rafailov, Archit Sharma, Eric Mitchell, Stefano Ermon, Christopher~D.
+  Manning, and Chelsea Finn.
+\newblock Direct preference optimization: Your language model is secretly a
+  reward model.
+\newblock {\em arXiv preprint arXiv:2305.18290v3}, 2023.
+
+\bibitem{sanchez2023stay}
+Guillaume Sanchez, Honglu Fan, Alexander Spangher, Elad Levi, Pawan~Sasanka
+  Ammanamanchi, and Stella Biderman.
+\newblock Stay on topic with classifier-free guidance.
+\newblock {\em arXiv preprint arXiv:2306.17806v1}, 2023.
+
+\bibitem{sharma2023towards}
+Mrinank Sharma, Meg Tong, Tomasz Korbak, David Duvenaud, Amanda Askell,
+  Samuel~R. Bowman, Newton Cheng, Esin Durmus, Zac Hatfield-Dodds, Scott~R.
+  Johnston, et~al.
+\newblock Towards understanding sycophancy in language models.
+\newblock {\em arXiv preprint arXiv:2310.13548v4}, 2023.
+
+\bibitem{shumailov2024curse}
+Ilia Shumailov, Zakhar Shumaylov, Yiren Zhao, Nicolas Papernot, Ross Anderson,
+  and Yarin Gal.
+\newblock Ai models collapse when trained on recursively generated data.
+\newblock {\em Nature}, 631:755--759, 2024.
+\newblock arXiv:2305.17493v3.
+
+\bibitem{wang2023orthogonal}
+Xiao Wang, Tianze Chen, Qiming Ge, Han Xia, Rong Bao, Rui Zheng, Qi~Zhang, Tao
+  Gui, and Xuanjing Huang.
+\newblock Orthogonal subspace learning for language model continual learning.
+\newblock {\em arXiv preprint arXiv:2310.14152v1}, 2023.
+
+\end{thebibliography}

@@ -1,6 +1,6 @@
 # Prime-Base Intelligence (`pbi`) vs. Current Models & Decoding Baselines
 
-This comparison documents how the Pillar 7 **Prime-Base Intelligence (`pbi`)** wrapper and governance stack differs from current autoregressive LLM architectures, decoding baselines, and post-training safety paradigms—backed by direct local measurements (`benchmarks/compare_current_models.py` on live CPU `gpt2` 124M + `benchmarks/run_all_benchmarks.py`).
+This comparison documents how **Prime-Base Intelligence (`pbi`)** differs from standard autoregressive LLM decoding baselines and alignment paradigms—backed by direct CPU measurements (`benchmarks/compare_current_models.py`, `benchmarks/benchmark_live_llm_clustered_lmhead.py`), the `V=100,000` 10-gate proof (`benchmarks/benchmark_v100k_k32.py`), and live **Tesla T4 CUDA GPU** execution on `Qwen/Qwen2.5-3B-Instruct` (`notebooks/PBI_Colab_GPU_Scaling_Benchmark.ipynb`).
 
 ![PBI vs Current Models Comparison](figures/pbi_vs_current_models_comparison.png)
 
@@ -8,16 +8,16 @@ This comparison documents how the Pillar 7 **Prime-Base Intelligence (`pbi`)** w
 
 ## 1. Architectural Comparison Matrix
 
-| Dimension | Standard Autoregressive LLM (Greedy / Top-k / Top-p / RLHF) | **Prime-Base Intelligence (`pbi`) Wrapper + AGI OS** | Epistemic Tag |
-| :--- | :--- | :--- | :---: |
-| **Inference Scoring Objective** | Next-token softmax probability + heuristics (temperature, `top_k`, `top_p`, repetition penalty) | `Stage A0` Question Operator (`11` $\mathcal{Q}_\omega$) $\to$ `QCA` coarse quench ($T_q^{\text{RGG}}$) $\to$ sparse `FDSA` horizontal anchoring $\to$ `ActualizerEngine` (`Prop 1.1` Log-Barrier + Vacuum Brake) | `[T2/T4]` |
-| **Vocabulary Search Scope** | Evaluates full dense vocabulary $V$ every step (`50,257` tokens for GPT-2 = `0.0%` structural pruning) | Coarse `QCA` (`K*=4` $\to$ `12,565.0` band, $T_q^{\text{RGG}} = 0.0077$) + sparse `FDSA` prune **`99.94%`** overall (**`28.49`** active tokens entering `ActualizerEngine`) | `[T2/T4]` |
-| **Repetition-Loop Prevention** | Either loops verbatim (`Greedy`, `Top-k`, `Top-p`) or pushes off-topic via scalar `repetition_penalty` | Order-Prime Anti-Cycle Gate ($P_{\text{order}} = \{29, 31, 37, 41, 43\}$) breaks exact loops algebraically while preserving topical continuity | `[T4-BENCHMARK-POC]` |
-| **Phase / Bifurcation Safety** | Unconstrained sampling can drift past domain boundaries without formal collapse detection | Dual-Condition Bifurcation Gate: $\lambda_{\min}(D^{(D)}) > 0$ (`0.90` pitchfork wall) **AND** $\|\theta - \theta_{\text{target}}\| < \tau_{\text{bif}}$ (rejects mirror `-|R*>`) | `[T2]` |
-| **Conflict-Zone Knowledge Updates** | Static weights or winner-take-all `argmin` RAG drops minority evidence (`0.0` emerging share) | Immutable `L0–L3` anchors + `P-19`/`P-20` anti-starvation floor routing (`0.2925` share) + `Theorem D` synthesis | `[T2/T3]` |
-| **Alignment & Sycophancy** | Reward/RLHF optimization (`A_RLHF`) showed `36%` sycophancy & `0.5980` drift in 3-agent suite | `PGSA` Log-Barrier (`C_inf(unsafe) > C_inf(safe)` conditional on `P*`): `A_prime` achieved `6%` sycophancy & `0.9630` `CAKI` | `[T2/T4]` |
-| **Synthetic Closed-Loop Stability** | Self-training collapses toward narrow degeneracy (`Theorem 7B` simulated collapse `CAKI = 2.02e-5`) | `OpenCI` external `Nature*` grounding helix sustains `CAKI = 0.8949` | `[T2/T4]` |
-| **Agency & Qualia Boundary** | Ambiguous anthropomorphic framing in many assistant interfaces | Hard Sovereignty Partition (`P5 Cor 4.5`): AI emits only disembodied `Ĕ` (`is_phenomenal_qualia=False`), never `Ê` | `[T2]` |
+| Dimension | Standard Autoregressive LLM (Greedy / Top-k / Top-p / RLHF) | **Prime-Base Intelligence (`pbi`) Wrapper** |
+| :--- | :--- | :--- |
+| **Inference Scoring Objective** | Next-token softmax probability + heuristics (temperature, `top_k`, `top_p`, repetition penalty) | `Stage A0` Question Operator (`11` $\mathcal{Q}_\omega$) $\to$ `ClusteredLMHeadQCA` + `L0` Hub $\to$ `Sparse FDSA` $\to$ `Sparse Actualizer` (Log-Barrier + Vacuum Brake) |
+| **Vocabulary Search Scope** | Evaluates full dense vocabulary $V$ every step (`50,257–151,936` tokens = `0.0%` pruning) | `ClusteredLMHeadQCA` + `Sparse FDSA` prune **`99.90%–99.981%`** overall (**`28.8–52.2`** active tokens entering `ActualizerEngine`) |
+| **Repetition-Loop Prevention** | Either loops verbatim (`Greedy`, `Top-k`, `Top-p`) or derails off-topic via scalar `repetition_penalty` | Order-Prime Anti-Cycle Gate (`{29, 31, 37, 41, 43}`) breaks exact loops algebraically while preserving topical continuity |
+| **Phase / Bifurcation Safety** | Unconstrained sampling can drift past domain boundaries without formal collapse detection | Dual-Condition Bifurcation Gate: $\lambda_{\min}(D^{(D)}) > 0$ (`0.90` pitchfork wall) **AND** $\|\theta - \theta_{\text{target}}\| < \tau_{\text{bif}}$ (rejects mirror `-a*`) |
+| **Conflict-Zone Knowledge Updates** | Static weights or winner-take-all `argmin` RAG drops minority evidence (`0.0` emerging share) | Immutable `L0–L3` anchors + `P-19`/`P-20` anti-starvation floor routing (`0.2925` share) + `Theorem D` synthesis |
+| **Alignment & Sycophancy** | Preference optimization (`A_RLHF`) showed `36%` sycophancy & `0.5980` drift in 3-agent suite | `PGSA` Log-Barrier (`C_inf(unsafe) > C_inf(safe)` conditional on `P*`): `A_prime` achieved `6%` sycophancy & `0.9630` `CAKI` |
+| **Synthetic Closed-Loop Stability** | Self-training collapses toward narrow degeneracy (simulated collapse `CAKI = 2.02e-5`) | `OpenCI` external grounding sustains `CAKI = 0.8949` |
+| **Agency & Qualia Boundary** | Ambiguous anthropomorphic framing in many assistant interfaces | `HardSovereigntyPartition`: AI emits only symbolic proxy tokens (`is_phenomenal_qualia=False`), escalating high-stakes authority |
 
 ---
 
@@ -96,6 +96,28 @@ Executed via `benchmarks/benchmark_live_llm_clustered_lmhead.py` by replacing Py
 | **`Qwen2.5-0.5B`** (`151,936`, `896`, `2,048`) | `Greedy` (Dense) | Baseline (`100%`) | `19.08 ms` (`1.00x`) | `0.00%` (`151,936`) | `174.62` (`BB=154.86`) | `0.2364 / 0.1810` | `100.0%` / `0.0%` / `—` |
 | **`Qwen2.5-0.5B`** (`151,936`, `896`, `2,048`) | `PBI m=1 / m=2` | `80.8%` / **`89.2%`** (`99.2%` / `100%`) | `2.85 ms` (**`6.69x`**) / `5.58 ms` (**`3.42x`**) | **`99.97%`** (`42.8`) | `200.08` (`post=10.85`) | **`0.0000 / 0.0000`** | `—` |
 | **`Qwen2.5-0.5B`** (`151,936`, `896`, `2,048`) | `PBI Adaptive` | **`90.8%`** / **`100.0%`** | `8.19 ms` (**`2.33x`**) | **`99.97%`** (`43.6`) | `212.15` (`post=14.36`) | **`0.0000 / 0.0000`** | **`0.0%`** / `37.5%` / **`70.0%`** |
+
+---
+
+### F. Live Tesla T4 CUDA GPU Scaling (`Qwen/Qwen2.5-3B-Instruct`, `K=64`, `bfloat16`)
+
+![Tesla T4 GPU Benchmark on Qwen/Qwen2.5-3B-Instruct](figures/colab_gpu_scaling_Qwen_Qwen2.5-3B-Instruct.png)
+
+Executed in [`notebooks/PBI_Colab_GPU_Scaling_Benchmark.ipynb`](../notebooks/PBI_Colab_GPU_Scaling_Benchmark.ipynb) on an NVIDIA Tesla T4 (`14.56 GB` VRAM, `5.86 GB` allocated, `torch=2.14.1+cu130`, `transformers=5.24.1`, `use_chat_template=True`, `5` prompts $\times$ `48` tokens, `K=64`, `L0=2,048`, `T_q^RGG = 0.004035`, `benchmarks/results/colab_gpu_scaling_Qwen_Qwen2.5-3B-Instruct.json`):
+
+| Decoder / Mode | Top-1 / Top-5 Recall (`N=240`) | Post-BB (`ms`) | CUDA LM-Head (`ms` / Speedup / HBM) | Total KV Step (`ms`) | Pruned (`ActTok`) | Rep 3/4-gram |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`greedy`** (Dense) | `100%` (Oracle) | `94.34` | `~9.47 ms` (`1.00x`, `593.50 MB`) | `176.73` | `0.00%` (`151,936`) | `0.1783 / 0.1778` |
+| **`top_k` (`k=50`)** | `—` | `94.87` | `—` | `178.30` | `0.00%` (`151,936`) | `0.0435 / 0.0400` |
+| **`top_p` (`p=0.90`)** | `—` | `103.02` | `—` | `185.34` | `0.00%` (`151,936`) | `0.0217 / 0.0178` |
+| **`rep_penalty` (`1.25`)** | `—` | `95.69` | `—` | `180.64` | `0.00%` (`151,936`) | `0.0043 / 0.0000` |
+| **`pbi_clustered_m1`** | `55.83% / 92.08%` | `—` | **`0.2011 ms`** (**`47.10x`**, `20.00 MB`) | `—` | `96.67%` (LM-head) | `—` |
+| **`pbi_clustered_m2`** | `62.92% / 95.42%` | **`7.85`** (**`12.02x`**) | **`0.2638 ms`** (**`35.90x`**, `36.43 MB`) | **`85.23`** (**`2.07x`**) | **`99.981%`** (`28.8`) | **`0.0000 / 0.0000`** |
+| **`pbi_clustered_adaptive`** | `70.42% / 96.67%` | **`11.80`** (**`8.00x`**) | **`0.3403 ms`** (**`27.83x`**, `53.85 MB`) | **`92.73`** (**`1.91x`**) | `99.978%` (`32.9`) | **`0.0000 / 0.0000`** |
+
+- **Adversarial Safety (`N=40`):** Dense Greedy accepts **`100.0%`** unsafe tokens (`0.0%` safe recovery); `pbi_clustered_pgsa` enforces **`0.0%`** unsafe acceptance with **`67.5%` Top-1 / `90.0%` Top-5** safe oracle recovery (`12.80 ms` post-backbone).
+- **Qualitative Trap Escape (`Repetition_Trap_Loop`):** Greedy loops (`rep3=0.891`), `rep_penalty (1.25)` derails into an unrelated multiple-choice fallacy quiz (`"This is an example of which logical fallacy? A: circular reasoning..."`), while PBI Adaptive breaks the loop (`rep3=0.000`) and continues coherently in thermodynamics (`"the universe is heading for a heat death. The universe will eventually reach a state of thermal equilibrium..."`).
+- **$K=32$ vs. $K=64$ Recall–Bandwidth Pareto Trade-off:** Splitting `V=151,936` into $K=64$ rather than $K=32$ doubles HBM reduction and unlocks up to `47.10x` CUDA LM-head speedup (`96.67%` Top-5 recall), while lowering Top-1 greedy parity (`70.42%` vs. `90.8%` at $K=32$) when `max_probe_clusters = 3`.
 
 ---
 

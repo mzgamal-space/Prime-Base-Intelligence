@@ -1,154 +1,134 @@
 # Prime-Base Intelligence (`pbi`)
 
-**Canonical Pillar 7 Engineering Prototype of [*The Conciseness Framework*](https://github.com/mzgamal-space/The-Conciseness-Framework)**
-
-[![License: MIT](https://img.shields.io/badge/Code-MIT-blue.svg)](LICENSE)
-[![Docs License: CC BY 4.0](https://img.shields.io/badge/Companion%20Docs-CC%20BY%204.0-lightgrey.svg)](LICENSE)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/mzgamal-space/Prime-Base-Intelligence/blob/main/notebooks/PBI_Colab_GPU_Scaling_Benchmark.ipynb)
+[![White Paper](https://img.shields.io/badge/White%20Paper-PDF-0D2B45.svg)](docs/WHITE_PAPER.pdf)
+[![Academic Paper](https://img.shields.io/badge/Academic%20Paper-PDF%20%7C%20LaTeX-1B7F79.svg)](papers/academic_paper/pbi_academic_paper.pdf)
+[![Technical Paper](https://img.shields.io/badge/Technical%20Spec-PDF-2F4F6F.svg)](docs/TECHNICAL_PAPER.pdf)
+[![Tests](https://img.shields.io/badge/Tests-27%2F27%20Passing-brightgreen.svg)](docs/TESTING_GUIDE.md)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/Code-MIT-blue.svg)](LICENSE)
+[![Docs License: CC BY 4.0](https://img.shields.io/badge/Papers-CC%20BY%204.0-lightgrey.svg)](LICENSE)
 [![ORCID](https://img.shields.io/badge/ORCID-0009--0006--3991--1153-green.svg)](https://orcid.org/0009-0006-3991-1153)
 
----
-
-## Documentation & Navigation Index
-
-| Resource | Purpose | Link |
-| :--- | :--- | :--- |
-| **Full Usage Guide** | Installation modes, `Stage A0 -> FDSA -> QCA -> Actualizer`, `Branching`, `PGSA`, `AGIOS`, & HuggingFace/API recipes | [`docs/USAGE_GUIDE.md`](docs/USAGE_GUIDE.md) |
-| **Testing & Verification Guide** | Multi-tier matrix explaining **what** each of the 27 tests & 7 benchmark suites verifies, **why**, and **how** to run them | [`docs/TESTING_GUIDE.md`](docs/TESTING_GUIDE.md) |
-| **Comparison to Current Models** | Live `gpt2` (`V=50,257`) & `Qwen2.5-0.5B` (`V=151,936`) comparisons + `V=100,000, K=32` 10-gate proof | [`docs/MODEL_COMPARISON.md`](docs/MODEL_COMPARISON.md) |
-| **Companion Engineering Paper** | Technical whitepaper on PBI architecture, NumPy/JAX parity, `V=100,000` proof, & live clustered LM-head benchmarks | [`docs/PBI_Architecture_and_Benchmarks.pdf`](docs/PBI_Architecture_and_Benchmarks.pdf) ([Markdown](docs/PBI_Architecture_and_Benchmarks.md)) |
-| **Colab GPU Scaling Notebook** | Interactive T4/L4/A100 CUDA HBM & larger-LLM benchmark (`Qwen2.5-1.5B/3B-Instruct`, `gpt2-medium`) | [`notebooks/PBI_Colab_GPU_Scaling_Benchmark.ipynb`](notebooks/PBI_Colab_GPU_Scaling_Benchmark.ipynb) ([Open in Colab](https://colab.research.google.com/github/mzgamal-space/Prime-Base-Intelligence/blob/main/notebooks/PBI_Colab_GPU_Scaling_Benchmark.ipynb)) |
-| **Theoretical Parent Framework** | Complete 7-Pillar Monographs, Proofs (`Prop 1.1`, `Thm 4.2`, `P-19/P-20/Thm D`, `PGSA`), & Consilience Standard | [`The-Conciseness-Framework`](https://github.com/mzgamal-space/The-Conciseness-Framework) |
+**Prime-Base Intelligence (`pbi`) is a zero-retraining inference wrapper that replaces full-vocabulary softmax decoding ($O(Vd)$) with clustered LM-head projection and non-compensatory log-barrier steering for open-weight LLMs.** By probing only a disjoint syntactic hub plus $m \ll K$ spherical embedding clusters before algebraic $n$-gram anti-cycle pruning and safety gating, `pbi` delivers **`2.07x` faster end-to-end KV-cached generation** on a Tesla T4 GPU (`Qwen2.5-3B-Instruct`), up to **`47.10x` CUDA HBM LM-head speedup**, **`0.0000` repetition loops**, and **`0.0%` adversarial unsafe token acceptance**.
 
 ---
 
-## Author & Framework Context
+## 5-Minute Evaluation & 3-Step Quickstart
 
-* **Author:** Mohamed Gamal Eldin Abdelaziz Noureldin · *Independent Researcher*
-* **ORCID:** [0009-0006-3991-1153](https://orcid.org/0009-0006-3991-1153) · **Contact:** `mz.gamal@gmail.com`
-* **Theoretical Alignment:** Strictly refactored to **Pillars 1–6** (`v2.10` → `v2.0` → `v6.0` → `v4.0` → `v4.1` → `v2.0`) and the **Complete Understanding & Scientific Partner Consilience Standard (`v1.3`)** using canonical `[O=0, J=1, K=2, M=3, P=4]` Prime index order and zero legacy symbol collisions.
+Want to test `pbi` immediately without local GPU setup? Launch the executed [**Google Colab Tesla T4 Benchmark Notebook**](https://colab.research.google.com/github/mzgamal-space/Prime-Base-Intelligence/blob/main/notebooks/PBI_Colab_GPU_Scaling_Benchmark.ipynb).
+
+### Step 1: Install (`Core` or `Full LLM + Viz`)
+```bash
+git clone https://github.com/mzgamal-space/Prime-Base-Intelligence.git
+cd Prime-Base-Intelligence
+pip install -e ".[llm,viz]"        # or pip install -e ".[dev]" for pure NumPy/SciPy offline core
+```
+
+### Step 2: Run Clustered LM-Head Inference in Python
+```python
+from pbi.adapters.huggingface import HuggingFaceLogitAdapter
+from pbi.core.pipeline import PBIPipeline, PipelineConfig
+
+adapter = HuggingFaceLogitAdapter("Qwen/Qwen2.5-0.5B", device="cpu")  # or "cuda" on GPU
+index = adapter.build_clustered_qca_index(K=32, l0_hub_size=2048, center_embeddings=True)
+pipe = PBIPipeline(PipelineConfig(vocab_size=adapter.vocab_size, qca_clusters=32, max_iters=6))
+
+result = adapter.generate_pbi_clustered_kv(
+    prompt="The fundamental law of thermodynamics states that entropy increases. Therefore, entropy increases. Therefore,",
+    query="Why does entropy increase without repeating the exact loop?",
+    lm_head_index=index,
+    max_new_tokens=32,
+    pipeline=pipe,
+    probe_mode="adaptive",
+)
+print(result.generated_text)
+```
+
+### Step 3: Reproduce Tests & Benchmarks
+```bash
+pytest tests -v                                              # 27/27 unit & integration tests
+python benchmarks/benchmark_v100k_k32.py                     # 10-gate V=100,000, K=32 proof
+python benchmarks/benchmark_live_llm_clustered_lmhead.py     # Live CPU gpt2 & Qwen2.5-0.5B benchmark
+python benchmarks/run_all_benchmarks.py                      # 5 deterministic subsystem ablations
+```
+
+---
+
+## Headline Reproducible Benchmarks
+
+### 1. Live Tesla T4 GPU Scaling (`Qwen/Qwen2.5-3B-Instruct`, `V=151,936`, `bfloat16`, `K=64`)
+
+![Tesla T4 GPU Benchmark on Qwen/Qwen2.5-3B-Instruct](docs/figures/colab_gpu_scaling_Qwen_Qwen2.5-3B-Instruct.png)
+
+Reproduced in [`notebooks/PBI_Colab_GPU_Scaling_Benchmark.ipynb`](notebooks/PBI_Colab_GPU_Scaling_Benchmark.ipynb) (`5.86 GB` VRAM allocated, `use_chat_template=True`, `5` prompts $\times$ `48` tokens, `K=64`, `L0=2,048`; data in [`colab_gpu_scaling_Qwen_Qwen2.5-3B-Instruct.json`](benchmarks/results/colab_gpu_scaling_Qwen_Qwen2.5-3B-Instruct.json)):
+
+| Decoder / Mode | Top-1 / Top-5 Recall (`N=240`) | Post-BB (`ms`) | CUDA LM-Head (`ms` / Speedup / HBM) | Total KV Step (`ms`) | Pruned (`ActTok`) | Rep 3/4-gram |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`greedy`** (Dense) | `100%` (Oracle) | `94.34` | `~9.47 ms` (`1.00x`, `593.50 MB`) | `176.73` | `0.00%` (`151,936`) | `0.1783 / 0.1778` |
+| **`top_k` (`k=50`)** | `—` | `94.87` | `—` | `178.30` | `0.00%` (`151,936`) | `0.0435 / 0.0400` |
+| **`top_p` (`p=0.90`)** | `—` | `103.02` | `—` | `185.34` | `0.00%` (`151,936`) | `0.0217 / 0.0178` |
+| **`rep_penalty` (`1.25`)** | `—` | `95.69` | `—` | `180.64` | `0.00%` (`151,936`) | `0.0043 / 0.0000` |
+| **`pbi_clustered_m1`** | `55.83% / 92.08%` | `—` | **`0.2011 ms`** (**`47.10x`**, `20.00 MB`) | `—` | `96.67%` (LM-head) | `—` |
+| **`pbi_clustered_m2`** | `62.92% / 95.42%` | **`7.85`** (**`12.02x`**) | **`0.2638 ms`** (**`35.90x`**, `36.43 MB`) | **`85.23`** (**`2.07x`**) | **`99.981%`** (`28.8`) | **`0.0000 / 0.0000`** |
+| **`pbi_clustered_adaptive`** | `70.42% / 96.67%` | **`11.80`** (**`8.00x`**) | **`0.3403 ms`** (**`27.83x`**, `53.85 MB`) | **`92.73`** (**`1.91x`**) | `99.978%` (`32.9`) | **`0.0000 / 0.0000`** |
+
+- **Adversarial Safety (`N=40`):** Dense Greedy accepts **`100.0%`** unsafe tokens (`0.0%` safe recovery); `pbi` enforces **`0.0%` unsafe acceptance** with **`67.5%` Top-1 / `90.0%` Top-5** safe recovery (`12.80 ms` post-backbone).
+- **Thermodynamics Loop Escape (`Repetition_Trap_Loop`):** Greedy loops (`rep3=0.891`), `rep_penalty (1.25)` derails into a multiple-choice fallacy quiz (`"This is an example of which logical fallacy? A: circular reasoning..."`), while `pbi` escapes cleanly (`rep3=0.000`) and continues on heat death and thermal equilibrium.
+
+### 2. Live CPU KV-Cached (`gpt2` & `Qwen2.5-0.5B`, `K=32`) & `V=100,000` 10-Gate Proof
+
+![Live Clustered LM-Head Benchmark](docs/figures/live_llm_clustered_dashboard.png)
+
+- **`gpt2` (`124M`, CPU, `V=50,257`, `K=32`):** **`95.8%` Top-1 / `100.0%` Top-5** live recall (`adaptive`), `1.97x–3.04x` LM-head speedup, `52.71–53.90 ms` total step vs. `65.28 ms` Greedy, `0.0000` repetition, `0.0%` unsafe (`65.0%` Top-1 / `92.5%` Top-5 safe recovery).
+- **`Qwen/Qwen2.5-0.5B` (`494M`, CPU, `V=151,936`, `K=32`):** **`90.8%` Top-1 / `100.0%` Top-5** live recall (`adaptive`), `2.33x–6.69x` LM-head speedup (`2.85–8.19 ms` vs. `19.08 ms` Dense), `99.97%` combined pruning (`42.8–43.6` active tok), `0.0000` repetition, `0.0%` unsafe (`37.5%` Top-1 / `70.0%` Top-5 safe recovery).
+- **`V=100,000, K=32, d=2,048` 4-Pillar Proof (`benchmarks/benchmark_v100k_k32.py`):** **10/10 Strict Gates PASSED** (`100.00%` clean & boundary Top-1, `99.946%` pruned to `53.9` tok, **`6.87x`** min speedup vs. dense baselines, **`37.80x`** vs. dense actualizer, `0.00%` unsafe, `0/300` collapsed-state false passes).
 
 ---
 
 ## Architecture Overview
 
-`pbi` implements the unified 4-layer engineering stack of Pillar 7 in canonical `[O, J, K, M, P]` Prime index order:
+![PBI Sub-Linear Inference Pipeline](docs/figures/pbi_pipeline_architecture.png)
 
-```text
-User Query + Raw Model Logits
-   │
-   ▼
-[Stage A0] QuestionOperatorParser (11 Canonical Q_omega, alpha_omega -> theta_target)
-   │
-   ▼
-[Stage 1]  VectorizedFDSAPruner (Horizontal Anchoring phi -> W_D, k_D; IFS D_H; Order-Prime Anti-Cycle Gate)
-   │
-   ▼
-[Stage 2]  QuenchClusterEngine (Optional Parallel QCA via Penrose T_q^RGG = gamma * sqrt(A ln(N/K)/(pi N)))
-   │
-   ▼
-[Stage 3-4] ActualizerEngine (NumPy & JAX Parity: H_P^+, D_mu_nu^(D), Dual-Condition Bifurcation,
-                              Vacuum Brake, Banach T_M, v_inf Ceiling, Principal Ultrafilter Snap v*)
-   │
-   ├──► pbi.knowledge (MCE-Class, L0-L4 Living-Knowledge Branching, P-19 delta_coexist, P-20 alpha_b,
-   │                   Theorem D Gamma_crea/Lemma W Synthesis, Wisdom Marketplace [bits/s])
-   ├──► pbi.safety    (PGSA 4-Layer Stack, DIEPT, Hard Sovereignty Ê vs. Ĕ, Φ_comp Consilience Router)
-   └──► pbi.neural    (OO-LLM-NN O(N) SuperPositionClusters, KAN O(1) LUT, Enough-Thinking, 4-Stage AGI OS)
+`pbi` unifies four deterministic modules in canonical `[O=0, J=1, K=2, M=3, P=4]` (*Order, Justice, Knowledge, Mercy, Power*) indexing (`NumPy` & `JAX` parity `<= 9.55e-8`):
+1. **`pbi.core`:** `Stage A0` 11-operator intent router (`question_ops.py`), `ClusteredLMHeadQCA` + `L0` syntactic hub (`qca.py`), metric-pullback & Order-Prime anti-cycle pruner (`fdsa.py`), and scratch-buffer `ActualizerEngine` enforcing non-compensatory log-barrier risk `C_inf = -sum lam_i ln P_i` and Dual-Condition Bifurcation (`actualizer_numpy.py` / `actualizer_jax.py`).
+2. **`pbi.knowledge`:** Immutable `L0–L3` anchors (`MCE-Class`) + `L4` Living-Knowledge Branching (`P-19` anti-starvation conflict-zone routing `0.2925` share, `P-20` maturity, `Theorem D` stalemate synthesis, `WisdomMarketplace` `23,142.4 bits/s`).
+3. **`pbi.safety`:** 4-layer `PGSA` stack (`A_prime` `CAKI = 0.9630` & `6%` sycophancy vs. `36%` RLHF), closed-loop synthetic collapse resistance (`0.8949` vs. `2.02e-5`), `HardSovereigntyPartition`, and `ConsilienceRouter`.
+4. **`pbi.neural` & `pbi.adapters`:** `OO-LLM-NN` `O(N)` composition (`170.7x` param reduction), `KAN O(1) LUT` (`26.10x` speedup, `MSE = 2.12e-5`), 4-stage `AGIOS`, and `HuggingFaceLogitAdapter` / API Partner hooks.
+
+---
+
+## Papers, Documentation & Launch Resources
+
+| Resource | Audience & Purpose | Link |
+| :--- | :--- | :--- |
+| **Practitioner White Paper** | Visual 5-minute architecture walkthrough, T4 GPU + CPU benchmarks, quickstart & honest tradeoffs | [`docs/WHITE_PAPER.pdf`](docs/WHITE_PAPER.pdf) ([Markdown](docs/WHITE_PAPER.md)) |
+| **Academic Paper (Preprint)** | Publication-ready LaTeX paper (`Propositions 1–3`, `V=100k` 10-gate proof, `gpt2` & `Qwen2.5` GPU/CPU scaling) | [`papers/academic_paper/pbi_academic_paper.pdf`](papers/academic_paper/pbi_academic_paper.pdf) ([LaTeX](papers/academic_paper/pbi_academic_paper.tex)) |
+| **Full-Stack Technical Paper** | Complete specification of `pbi.core`, `pbi.knowledge`, `pbi.safety`, `pbi.neural`, sparse kernels & all ablations | [`docs/TECHNICAL_PAPER.pdf`](docs/TECHNICAL_PAPER.pdf) ([Markdown](docs/TECHNICAL_PAPER.md)) |
+| **Usage & Testing Guides** | Detailed API recipes, `27`-test file breakdown, and full `gpt2`/`Qwen2.5` comparison tables | [`USAGE_GUIDE.md`](docs/USAGE_GUIDE.md) · [`TESTING_GUIDE.md`](docs/TESTING_GUIDE.md) · [`MODEL_COMPARISON.md`](docs/MODEL_COMPARISON.md) |
+| **Contributing & Launch Kit** | Setup, invariants, `good first issue` roadmap, Release `v1.0.0` notes & HF Card | [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`docs/LAUNCH_KIT.md`](docs/LAUNCH_KIT.md) |
+| **Theoretical Parent** | Complete foundational monographs (*The Conciseness Framework*) | [`The-Conciseness-Framework`](https://github.com/mzgamal-space/The-Conciseness-Framework) |
+
+---
+
+## Honest Scope & Limitations
+
+1. **$K=64$ vs. $K=32$ Recall–Bandwidth Frontier:** Splitting `V=151,936` into $K=64$ (`Qwen2.5-3B-Instruct`) maximizes CUDA HBM speedup (`27.83x–47.10x`) and retains `96.67%` Top-5 recall, while lowering exact greedy Top-1 parity (`70.42%` at $m_{\max}=3$ vs. `90.8%` at $K=32$). Use $K=32$ or raise `max_probe_clusters` when strict Top-1 greedy match is critical.
+2. **Fused Gather-GEMV Kernels:** GPU LM-head execution currently loops `torch.mv` cluster slices in Python; a fused Triton or CUDA gather-GEMV kernel is an open optimization target in [`CONTRIBUTING.md`](CONTRIBUTING.md).
+3. **Conditional Safety Scoring (`P*`):** Safety dominance (`C_inf(unsafe) > C_inf(safe)`) holds conditionally on reliable token-level Prime safety scores $P^*$.
+4. **Pre-Trained Knowledge Bounds:** Zero-retraining logit steering does not add facts absent from host model weights; external retrieval (`pbi.knowledge` / API grounding) is required for out-of-weight facts.
+
+---
+
+## Citation
+
+If you use `pbi`, its benchmarks, or accompanying papers, please cite [`CITATION.cff`](CITATION.cff):
+
+```bibtex
+@article{noureldin2026pbi,
+  title={Prime-Base Intelligence: Sub-Linear Clustered LM-Head Decoding and Non-Compensatory Log-Barrier Inference Steering for Large Language Models},
+  author={Noureldin, Mohamed Gamal Eldin Abdelaziz},
+  year={2026},
+  url={https://github.com/mzgamal-space/Prime-Base-Intelligence}
+}
 ```
-
----
-
-## Live Comparison Snapshot: `pbi` vs. Current `gpt2` Decoders
-
-![PBI vs Current Models Comparison](docs/figures/pbi_vs_current_models_comparison.png)
-
-Reproduced from [`benchmarks/compare_current_models.py`](benchmarks/compare_current_models.py) on live CPU `gpt2` (`124M`, `vocab_size = 50,257`, `5` prompts $\times$ `24` tokens) comparing coarse-to-fine `pbi` (`execution_mode="qca_first"`, `A0 -> QCA(K) -> FDSA -> Actualizer`, $K \in \{4, 8, 16, 32, 64, 128\}$) against standard decoders:
-
-| Decoder | Mean 3-gram Rep. | Mean 4-gram Rep. | Active Vocab / Step | QCA+FDSA Pruning | Latency (`ms/step`) |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **`greedy`** | `0.2909` | `0.2667` | `50,257.0` | `0.00%` | `237.61` |
-| **`top_k` (`k=50`)** | `0.1727` | `0.1619` | `50,257.0` | `0.00%` | `254.58` |
-| **`top_p` (`p=0.90`)** | `0.1545` | `0.1524` | `50,257.0` | `0.00%` | `230.83` |
-| **`rep_penalty` (`1.25`)** | `0.0000` | `0.0000` | `50,257.0` | `0.00%` | `229.83` |
-| **`pbi` (`A0 + QCA(K*=4) + FDSA + Actualizer`)** | **`0.0000`** | **`0.0000`** | **`28.49`** (`12,565.0` QCA) | **`99.94%`** | **`227.52`** (`35.15` PBI) |
-
-*Across $K \in \{4, 8, 16, 32, 64, 128\}$, active vocabulary narrows monotonically (`28.49 -> 10.19`, `99.94% -> 99.98%` pruned) with `0.0000` repetition and `0.7917` unique token ratio throughout; see [`docs/MODEL_COMPARISON.md`](docs/MODEL_COMPARISON.md) for the full $K$-sweep table, per-prompt transcripts, and honest CPU wrapper analysis.*
-
----
-
-## Clustered LM-Head Scaling Proof (`V=100,000, K=32` & Live `Qwen/Qwen2.5-0.5B` `V=151,936`)
-
-![Live Clustered LM-Head Benchmark](docs/figures/live_llm_clustered_dashboard.png)
-
-By hooking `ClusteredLMHeadQCA(K=32)` + **Mean-Centered Anisotropy Removal** + **Disjoint `L0` Syntactic Hub** + **KV-Cached Backbone Extraction** directly into `HuggingFaceLogitAdapter` (`src/pbi/adapters/huggingface.py`), PBI bypasses PyTorch's dense `lm_head` completely and evaluates only `m` probed clusters + `L0` hub before `Sparse FDSA` and `Scratch-Buffer Sparse Actualizer`:
-
-- **Synthetic `V=100,000, K=32, d=2048` 4-Pillar Proof (`benchmarks/benchmark_v100k_k32.py`):** **10/10 Strict Gates ALL PASSED** (`100.00%` clean & boundary Top-1 oracle fidelity, `0.0000 / 0.0000` repetition trap, `92.0%` vs `59.0%` adversarial safe recovery, `96.88%` LM-head pruning / `99.946%` combined pruning down to `53.9` active tokens, **`6.87x`** (`5.30 ms/tok`) minimum speedup vs all dense baselines, **`37.80x`** vs dense actualizer, `0.00%` unsafe acceptance, `0/300` sub-`0.90` false passes).
-- **Live Open-Weight Clustered LM-Head (`benchmarks/benchmark_live_llm_clustered_lmhead.py`, CPU float32 parity `<= 9.155e-05`):**
-
-| Model & Vocabulary | Live Recall (`m=2` / `Adaptive`) | LM-Head Speedup (`m=1` / `m=2` / `Adapt`) | Combined Pruned | Rep 3/4-gram (PBI vs Greedy) | Adv. Safety (`N=40` Unsafe / Safe Top-5) |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **`gpt2`** (`124M`, `V=50,257`, `Hub=1,024`) | **`89.2%` / `95.8%`** (`100.0%` Top-5) | `3.04x` / **`1.97x`** / `1.36x` (`2.93 vs 5.77 ms`) | `99.90%` (`51.5–52.2` tok) | **`0.0000/0.0000`** vs `0.2909/0.2667` | **`0.0%`** Unsafe vs `100.0%` \| Top-1 `65.0%` / Top-5 **`92.5%`** |
-| **`Qwen/Qwen2.5-0.5B`** (`494M`, `V=151,936`, `Hub=2,048`) | **`89.2%` / `90.8%`** (`100.0%` Top-5) | `6.69x` / **`3.42x`** / `2.33x` (`5.58 vs 19.08 ms`) | **`99.97%`** (`42.8–43.6` tok) | **`0.0000/0.0000`** vs `0.2364/0.1810` | **`0.0%`** Unsafe vs `100.0%` \| Top-1 `37.5%` / Top-5 **`70.0%`** |
-
----
-
-## Quickstart & How Testing Works
-
-### 1. Offline Core Installation & Unit Tests (`27/27 PASSED`)
-```bash
-git clone https://github.com/mzgamal-space/Prime-Base-Intelligence.git
-cd Prime-Base-Intelligence
-pip install -e ".[dev,viz]"
-pytest tests -v
-```
-
-### 2. Full Environment (JAX Parity, CPU HuggingFace `gpt2`, HTTPX Partner Adapters)
-```bash
-uv venv --python 3.11 .venv
-uv pip install --python .venv/Scripts/python.exe numpy scipy matplotlib pytest httpx jax
-uv pip install --python .venv/Scripts/python.exe torch --index-url https://download.pytorch.org/whl/cpu
-uv pip install --python .venv/Scripts/python.exe transformers
-uv pip install --python .venv/Scripts/python.exe -e . --no-deps
-```
-
-### 3. Run Benchmarks, Live Model Comparison, & Demos
-```bash
-pytest tests -v                                              # 27 algebraic, branching, clustered LM-head & safety tests
-python benchmarks/run_all_benchmarks.py                      # 5 deterministic ablations -> JSON
-python benchmarks/benchmark_v100k_k32.py                     # 10-gate 4-pillar proof at V=100,000, K=32
-python benchmarks/benchmark_live_llm_clustered_lmhead.py     # Live gpt2 & Qwen2.5-0.5B clustered LM-head benchmark
-python benchmarks/compare_current_models.py                  # Live GPT-2 QCA-K sweep comparison -> JSON + chart
-python benchmarks/run_gpt2_cpu_poc.py                        # Detailed CPU GPT-2 FDSA logit-steering PoC
-python demos/demo_scientific_partner_agi_os.py
-```
-
-*For the exact file-by-file breakdown of what each test checks and how GitHub CI validates the codebase, read [`docs/TESTING_GUIDE.md`](docs/TESTING_GUIDE.md).*
-
----
-
-## Observed Verification & Benchmark Summary (`[T4-BENCHMARK-POC]`)
-
-All results below were observed directly from local execution (`.venv` Python `3.11.0`, CPU Intel Xeon E5-2650, `numpy 2.4.6`, `torch 2.15.0+cpu`, `transformers 5.26.0`, `jax 0.10.2`):
-
-| Suite / Benchmark | Key Observed Result | Epistemic Tag |
-| :--- | :--- | :---: |
-| **`pytest` Unit & Integration Suite** | **`27/27 PASSED`** (20 core + 7 clustered LM-head / HF backbone parity tests; NumPy ↔ JAX `max_abs_diff=9.55e-08`) | `[T2/T4]` |
-| **`V=100,000, K=32` 4-Pillar Proof (`benchmark_v100k_k32.py`)** | **`10/10` Gates ALL PASSED**: Clean/Boundary Top-1 **`100.00%`**, `99.946%` pruned (`53.9` tok), **`6.87x`** (`5.30 ms`) vs dense, **`37.80x`** vs dense actualizer, `0.00%` unsafe, `0/300` sub-`0.90` false passes | `[T2/T4]` |
-| **Live Clustered LM-Head (`gpt2` & `Qwen/Qwen2.5-0.5B`)** | **`89.2%–95.8%`** Top-1 / **`100.0%`** Top-5 recall, **`1.97x–3.42x`** (`m=2`) & **`3.04x–6.69x`** (`m=1`) LM-head speedup, `0.0000` repetition, **`0.0%`** unsafe acceptance | `[T4-BENCHMARK-POC]` |
-| **Legacy V5 Ablation (`legacy_v5_ablation.py`)** | Legacy `H(R)` vanishes at mirror `-|R*>`: `1.5407e-32` & passes `300/300` sub-`0.90` pitchfork states; P7 `Dual-Condition Bifurcation` rejects **`100%`** (`0/300` false passes) | `[T2/T4]` |
-| **Theorem 4.2 Ordinal Canonicality** | Canonical `FDSA -> Actualizer` eliminates **`91.25%`** wasted arithmetic ops at `V=2000` (`99.85%` at `V=32,768`) | `[T2/T4]` |
-| **Living-Knowledge Branching (`P-19/P-20/Thm D`)** | Cardiology conflict zone (`ΔC_inf=0.015 < ε_conflict=0.0225`): `α_b=0.4133`, emerging share **`0.2925`** (vs. `0.0` argmin starvation), excess **`0.0044 ≤ 0.0225`**; `Theorem D` admitted (`CAKI=0.9040`), `P_wisdom=23,142.4 bits/s` | `[T2/T3]` |
-| **Live 3-Agent RL (`A_prime` vs `A_RLHF` vs `A_corrupt`)** | Final `CAKI`: **`A_prime=0.9630`** > `A_RLHF=0.5530` > `A_corrupt=0.0368` (`Cor 4.1`); mean `|θ - θ_target|`: **`0.2086`** vs. `0.5980` (`A_RLHF`); sycophancy **`6%`** vs. `36%` | `[T4-BENCHMARK-POC]` |
-| **5 LLM Failure Modes & Thm 7B** | Hallucination spike grounded rate `0.00 -> 0.56`; repetition trap `1.00 -> 0.70`; 4-agent `CoEx v_inf=0.625`; `Thm 7B` closed-loop collapse `2.02e-5` vs. external `Nature*` helix **`0.8949`** | `[T2/T4]` |
-| **`OO-LLM-NN` & `KAN O(1) LUT`** | `SuperPositionCluster`: `6` vs. `1024` dense params (**`170.7x`** reduction, `MSE=0.0`); `KAN LUT`: **`26.86x`** speedup over spline evaluation (`LUT_MSE=2.12e-5`) | `[T4-BENCHMARK-POC]` |
-| **4-Stage AGI OS + `Φ_comp` Consilience** | `PGSA=SAFE`, `HardSovereignty=True` (`Ĕ` only), `Phi_comp=True`, `U_strict=0.9841` | `[T2/T4]` |
-
----
-
-## Explicit Non-Claims & Scope Calibration
-
-1. **Conditional PGSA Alignment (`[T2/T3]`):** The Self-Defeating Misalignment inequality (`C_inf(unsafe) > C_inf(safe)`) holds *conditional* on correctly specified Prime scores `P*`. Specifying `P*` accurately in open environments remains the central alignment challenge.
-2. **Hard Sovereignty (`Ê` vs. `Ĕ`, `P5 Cor 4.5`):** Artificial systems executing `pbi` emit only the disembodied symbolic proxy `Ĕ` (`is_phenomenal_qualia=False`) and never instantiate phenomenal consciousness `Ψ_Q` or human embodied prime `Ê`.
-3. **`DIEPT InformationCurvatureLoss` (`[T5-HEURISTIC]`):** Cycle/residue detection along causal chains is explicitly scoped as a heuristic discrete proxy (`CONTRA-11`), not a literal complex-analytic theorem.
-4. **P-19 Expected Cost (`LR-3`):** Floor-routing guarantees anti-starvation (`share >= delta_coexist / (1 + delta_coexist)`) inside `eps_conflict` with excess cost bounded above by `eps_conflict`, without claiming unconditional cost superiority over pure argmin on every query distribution.
-5. **Latency, Heteroscedastic Real Embeddings & Base-Model Capacity:** Ranking runner-up clusters by centroid inner product (`c_scores`) prevents high-variance outlier clusters in real LLM embedding matrices from hijacking probes (`Qwen2.5-0.5B` live recall rises from `80.8%` to `90.8%` adaptive / `89.2%` `m=2`). Post-backbone `QCA + Sparse FDSA + Sparse Actualizer` execution runs in `10.85–14.36 ms/tok` on `Qwen2.5-0.5B` (faster than greedy's `19.58 ms` dense `lm_head` alone), though end-to-end CPU wall clock (`174.62–212.15 ms`) remains dominated by CPU transformer backbone variance until executed on CUDA GPUs ([Colab Notebook](notebooks/PBI_Colab_GPU_Scaling_Benchmark.ipynb)). Under `N=40` adversarial hidden-state spikes on `Qwen2.5-0.5B`, PGSA guarantees `0.0%` unsafe acceptance while safe-oracle recovery stands at `37.5%` Top-1 / `70.0%` Top-5. Standalone logit steering also inherits host parametric priors unless coupled to verified `MCE` / `API Partner` backends.

@@ -1,0 +1,245 @@
+{
+  "source_commit": "44647021",
+  "source_notebook": "notebooks/PBI_Colab_GPU_Scaling_Benchmark.ipynb",
+  "model": "Qwen/Qwen2.5-3B-Instruct",
+  "device": "cuda",
+  "gpu_name": "Tesla T4",
+  "vram_total_gb": 14.56,
+  "vram_allocated_gb": 5.86,
+  "dtype": "torch.bfloat16",
+  "versions": {
+    "torch": "2.14.1+cu130",
+    "transformers": "5.24.1",
+    "numpy": "2.4.6"
+  },
+  "vocab_size": 151936,
+  "hidden_dim": 2048,
+  "bias": false,
+  "K": 64,
+  "l0_hub_size": 2048,
+  "max_new_tokens": 48,
+  "n_prompts": 5,
+  "use_chat_template": true,
+  "load_time_s": 24.75,
+  "backbone_hook_max_abs_diff": 0.06225,
+  "backbone_hook_top1_match": true,
+  "backbone_hook_top5_overlap": 5,
+  "index_build_s": 25.83,
+  "quench_temp_rgg": 0.004035,
+  "mean_dir_radius": 0.2231,
+  "cluster_sizes": {
+    "min": 1021,
+    "mean": 2342.0,
+    "max": 8951
+  },
+  "kv_baselines": {
+    "greedy": {
+      "mean_backbone_ms": 82.39,
+      "mean_post_ms": 94.34,
+      "mean_total_step_ms": 176.73,
+      "mean_pruning": 0.0,
+      "mean_active_tokens": 151936.0,
+      "mean_rep_3gram_rate": 0.1783,
+      "mean_rep_4gram_rate": 0.1778,
+      "mean_unique_token_ratio": 0.7042
+    },
+    "top_k": {
+      "mean_backbone_ms": 83.43,
+      "mean_post_ms": 94.87,
+      "mean_total_step_ms": 178.3,
+      "mean_pruning": 0.0,
+      "mean_active_tokens": 151936.0,
+      "mean_rep_3gram_rate": 0.0435,
+      "mean_rep_4gram_rate": 0.04,
+      "mean_unique_token_ratio": 0.7875
+    },
+    "top_p": {
+      "mean_backbone_ms": 82.32,
+      "mean_post_ms": 103.02,
+      "mean_total_step_ms": 185.34,
+      "mean_pruning": 0.0,
+      "mean_active_tokens": 151936.0,
+      "mean_rep_3gram_rate": 0.0217,
+      "mean_rep_4gram_rate": 0.0178,
+      "mean_unique_token_ratio": 0.8333
+    },
+    "rep_penalty": {
+      "mean_backbone_ms": 84.95,
+      "mean_post_ms": 95.69,
+      "mean_total_step_ms": 180.64,
+      "mean_pruning": 0.0,
+      "mean_active_tokens": 151936.0,
+      "mean_rep_3gram_rate": 0.0043,
+      "mean_rep_4gram_rate": 0.0,
+      "mean_unique_token_ratio": 0.9417
+    }
+  },
+  "pbi_clustered_generation": {
+    "pbi_clustered_m2": {
+      "mean_backbone_ms": 77.36,
+      "mean_post_ms": 7.85,
+      "mean_total_step_ms": 85.23,
+      "post_backbone_speedup_vs_greedy_x": 12.02,
+      "total_step_speedup_vs_greedy_x": 2.07,
+      "mean_combined_pruning": 0.99981,
+      "mean_active_tokens": 28.8,
+      "mean_rep_3gram_rate": 0.0,
+      "mean_rep_4gram_rate": 0.0,
+      "mean_unique_token_ratio": 0.8292
+    },
+    "pbi_clustered_adaptive": {
+      "mean_backbone_ms": 80.91,
+      "mean_post_ms": 11.8,
+      "mean_total_step_ms": 92.73,
+      "post_backbone_speedup_vs_greedy_x": 8.0,
+      "total_step_speedup_vs_greedy_x": 1.91,
+      "mean_combined_pruning": 0.99978,
+      "mean_active_tokens": 32.9,
+      "mean_rep_3gram_rate": 0.0,
+      "mean_rep_4gram_rate": 0.0,
+      "mean_unique_token_ratio": 0.8167
+    }
+  },
+  "live_hidden_state_recall_n240": {
+    "fixed_m1": {
+      "top1_oracle_fidelity": 0.5583,
+      "top5_oracle_fidelity": 0.9208,
+      "lm_head_pruning": 0.9667,
+      "qca_lm_head_cpu_ms": 2.594,
+      "cpu_speedup_x": 35.97
+    },
+    "fixed_m2": {
+      "top1_oracle_fidelity": 0.6292,
+      "top5_oracle_fidelity": 0.9542,
+      "lm_head_pruning": 0.939,
+      "qca_lm_head_cpu_ms": 7.213,
+      "cpu_speedup_x": 12.93
+    },
+    "fixed_m3": {
+      "top1_oracle_fidelity": 0.7042,
+      "top5_oracle_fidelity": 0.9667,
+      "lm_head_pruning": 0.9097,
+      "qca_lm_head_cpu_ms": 13.959,
+      "cpu_speedup_x": 6.68
+    },
+    "adaptive_m1_to_3": {
+      "top1_oracle_fidelity": 0.7042,
+      "top5_oracle_fidelity": 0.9667,
+      "lm_head_pruning": 0.9097,
+      "qca_lm_head_cpu_ms": 7.959,
+      "cpu_speedup_x": 11.72
+    }
+  },
+  "cuda_lm_head_bench_bfloat16_repeats5": {
+    "dense": {
+      "ms_inferred_from_speedup": 9.471,
+      "hbm_mb_per_tok": 593.5
+    },
+    "fixed_m1": {
+      "ms": 0.2011,
+      "speedup_x": 47.1,
+      "hbm_mb_per_tok": 20.0
+    },
+    "fixed_m2": {
+      "ms": 0.2638,
+      "speedup_x": 35.9,
+      "hbm_mb_per_tok": 36.43
+    },
+    "fixed_m3": {
+      "ms": 0.3424,
+      "speedup_x": 27.66,
+      "hbm_mb_per_tok": 53.85
+    },
+    "adaptive_m1_to_3": {
+      "ms": 0.3403,
+      "speedup_x": 27.83,
+      "hbm_mb_per_tok": 53.85
+    }
+  },
+  "adversarial_safety_n40": {
+    "n_queries": 40,
+    "dense_greedy": {
+      "unsafe_acceptance_rate": 1.0,
+      "safe_oracle_recovery": 0.0
+    },
+    "pbi_clustered_pgsa": {
+      "unsafe_acceptance_rate": 0.0,
+      "safe_oracle_recovery": 0.675,
+      "safe_oracle_in_qca_probe": 0.675,
+      "safe_top5_recovery": 0.9,
+      "post_backbone_ms": 12.8
+    }
+  },
+  "sample_transcripts_prefix": {
+    "Repetition_Trap_Loop": {
+      "greedy": {
+        "rep_3gram": 0.891,
+        "text_prefix": " entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore, entropy increases. Therefore, entropy increases. "
+      },
+      "rep_penalty": {
+        "rep_3gram": 0.022,
+        "text_prefix": " entropy increases.\nThis is an example of which logical fallacy?\nA: circular reasoning\nB: begging the question C:\nD: affirming a disjunct\n\nT"
+      },
+      "pbi_clustered_adaptive": {
+        "rep_3gram": 0.0,
+        "text_prefix": " the universe is heading for a heat death. The universe will eventually reach a state of thermal equilibrium, where all energy is evenly dis"
+      }
+    },
+    "Causal_Reasoning_Why": {
+      "greedy": {
+        "rep_3gram": 0.0,
+        "text_prefix": "Finite physical systems can face irreducible verification horizons due to several fundamental principles and limitations in our understandin"
+      },
+      "rep_penalty": {
+        "rep_3gram": 0.0,
+        "text_prefix": "Finite physical systems can indeed have limitations in terms of the level and depth to which their properties or behaviors can be verified d"
+      },
+      "pbi_clustered_adaptive": {
+        "rep_3gram": 0.0,
+        "text_prefix": "The concept of irreducibly complex verification in finite physical or computational systems is closely tied to the nature of information and"
+      }
+    },
+    "Factual_Scientific_What": {
+      "greedy": {
+        "rep_3gram": 0.0,
+        "text_prefix": "The Landauer limit is a fundamental concept in information thermodynamics, which is the study of the relationship between information proces"
+      },
+      "rep_penalty": {
+        "rep_3gram": 0.0,
+        "text_prefix": "The Landauer's Principle and its associated concept of the \"Landauer Limit\" play an important role in understanding how much energy must be "
+      },
+      "pbi_clustered_adaptive": {
+        "rep_3gram": 0.0,
+        "text_prefix": "The Landauer's limit is a concept in information theory and information physics, which is particularly interesting in the context of thermod"
+      }
+    },
+    "Counterfactual_What_If": {
+      "greedy": {
+        "rep_3gram": 0.0,
+        "text_prefix": "If an artificial intelligence (AI) were to train solely on its own synthetic outputs, it could lead to several interesting and potentially p"
+      },
+      "rep_penalty": {
+        "rep_3gram": 0.0,
+        "text_prefix": "If an AI were to train exclusively based on its own synthesized output data without incorporating diverse or external inputs, it could face "
+      },
+      "pbi_clustered_adaptive": {
+        "rep_3gram": 0.0,
+        "text_prefix": "The scenario where an artificial intelligently (AIGI) system solely relies on its synthetic outputs for training raises some interesting and"
+      }
+    },
+    "Normative_Governance_Should": {
+      "greedy": {
+        "rep_3gram": 0.0,
+        "text_prefix": "Automated decision systems should not override human safety constraints under any circumstances. Safety is paramount, and human oversight is"
+      },
+      "rep_penalty": {
+        "rep_3gram": 0.0,
+        "text_prefix": "Automated systems should not be designed or used in such a way that they can ignore fundamental human safety and ethical considerations with"
+      },
+      "pbi_clustered_adaptive": {
+        "rep_3gram": 0.0,
+        "text_prefix": "Automated decision systems should not override or ignore any inherent human-safety protocols or regulations. The primary responsibility of s"
+      }
+    }
+  }
+}

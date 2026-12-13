@@ -1,0 +1,358 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.95in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{url}
+\newcommand{\href}[2]{#2}
+
+\definecolor{navy}{HTML}{0D2B45}
+\definecolor{slate}{HTML}{334155}
+\definecolor{calloutbg}{HTML}{F8FAFC}
+
+\newtheorem{definition}{Definition}
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+\newenvironment{proof}{\par\noindent\textit{Proof.}\ }{\hfill$\square$\par\medskip}
+
+\title{\textbf{Prime-Base Intelligence: Sub-Linear Clustered LM-Head Decoding and Non-Compensatory Log-Barrier Inference Steering for Large Language Models}}
+
+\author{
+  Mohamed Gamal Eldin Abdelaziz Noureldin \\
+  Independent Researcher \\
+  \texttt{mz.gamal@gmail.com} \quad \textbar{} \quad ORCID: \texttt{0009-0006-3991-1153}
+}
+
+\date{December 2026}
+
+\begin{document}
+\setlength{\emergencystretch}{2.5em}
+\maketitle
+
+\begin{abstract}
+Autoregressive Large Language Models (LLMs) with large vocabularies ($V \ge 50{,}000$--$151{,}936$) incur an $O(Vd)$ unembedding memory-bandwidth bottleneck on every decoding step while relying on unconstrained softmax selection or heuristic scalar penalties that trade verbatim repetition loops against topical drift and safety vulnerabilities. We introduce \textbf{Prime-Base Intelligence (PBI)}, a zero-retraining inference steering architecture that replaces full-vocabulary softmax evaluation with a four-stage sub-linear pipeline: (1) intent-conditioned query parsing (\texttt{Stage A0}), mapping queries onto a bounded simplex $\Delta_{\mathrm{JDC}}$ and target aperture $\theta_{\mathrm{target}}$; (2) \texttt{ClusteredLMHeadQCA}, which partitions mean-centered unembedding weights into a disjoint high-frequency syntactic hub ($H$) and $K$ spherical clusters probed via centroid inner products in $O((K + H + m V/K)d)$ time; (3) \texttt{Sparse FDSA}, combining metric-pullback pruning with an Order-Prime $n$-gram anti-cycle gate; and (4) \texttt{Sparse Actualizer}, enforcing a non-compensatory five-dimensional log-barrier cost functional over canonical attributes $[O,J,K,M,P]$ (\emph{Order, Justice, Knowledge, Mercy, Power}), a dual-condition Hessian/drift bifurcation gate, and conditional safety dominance (\texttt{PGSA}). Across a 10-gate synthetic benchmark at $V=100{,}000, K=32, d=2{,}048$, PBI passes 10/10 gates ($100.00\%$ clean and boundary Top-1 oracle fidelity, $99.946\%$ combined pruning to $53.9$ active tokens, $6.87\times$ speedup over dense baselines, $0.00\%$ unsafe acceptance, and $0/300$ collapsed-state false passes). On live KV-cached CPU inference (\texttt{gpt2} $124\text{M}$ and \texttt{Qwen/Qwen2.5-0.5B}), PBI achieves $89.2\%$--$95.8\%$ Top-1 and $100.0\%$ Top-5 oracle recall with $1.97\times$--$6.69\times$ LM-head speedup and $0.0000$ repetition. On a Tesla T4 GPU (\texttt{bfloat16}) running \texttt{Qwen/Qwen2.5-3B-Instruct} ($V=151{,}936, K=64$), PBI delivers a \textbf{$2.07\times$ end-to-end KV-cached step speedup} ($176.73 \to 85.23\,\text{ms/tok}$, $12.02\times$ post-backbone speedup), \textbf{$27.83\times$--$47.10\times$ CUDA HBM LM-head kernel speedup} ($20.00$--$53.85\,\text{MB}$ vs.\ $593.50\,\text{MB}$ dense reads), $99.981\%$ token pruning ($28.8$ active tokens), $0.0000$ 3-/4-gram repetition, and $0.0\%$ adversarial unsafe acceptance. Source code and reproducible benchmarks are publicly released under MIT / CC BY 4.0 licenses.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Modern autoregressive Large Language Models decode each token by computing an unembedding matrix-vector product $\mathbf{z}_t = \mathbf{W}\mathbf{h}_t + \mathbf{b} \in \mathbb{R}^V$ over the entire vocabulary $V$ and sampling or maximizing over $\mathrm{softmax}(\mathbf{z}_t)$. As modern tokenizers expand to $V = 151{,}936$ (e.g., Qwen2.5) and beyond, this dense unembedding projection reads hundreds of megabytes of weights from high-bandwidth memory (HBM) on every single generated token, turning the LM head into a primary memory-bandwidth bottleneck during single-batch KV-cached decoding. Simultaneously, unconstrained selection over raw logits exhibits well-documented structural pathologies: deterministic greedy decoding collapses into verbatim $n$-gram loops~\cite{holtzman2019curious}, heuristic repetition penalties can push continuations off-topic, preference-tuned models frequently exhibit sycophancy over truthfulness~\cite{sharma2023towards,pandey2026shared}, and adversarial hidden-state perturbations can elevate unsafe tokens to the top of the logit distribution.
+
+Existing mitigations address these issues piecemeal—either by changing the sampling distribution without reducing $O(Vd)$ compute~\cite{holtzman2019curious,sanchez2023stay}, applying dense post-hoc safety filters over all $V$ tokens, or modifying model weights via preference optimization~\cite{bai2022constitutional,rafailov2023direct}. In contrast, we ask whether \emph{computational efficiency}, \emph{anti-repetition coherence}, and \emph{auditably non-compensatory safety constraints} can be unified inside a single lightweight, zero-retraining inference wrapper.
+
+We present \textbf{Prime-Base Intelligence (PBI)}, an algebraic and systems architecture instantiated as the open-source Python package \texttt{pbi}. PBI grounds token evaluation in five canonical quality coordinates ordered strictly as $[O{=}0, J{=}1, K{=}2, M{=}3, P{=}4]$ (\emph{Order, Justice, Knowledge, Mercy, Power}) and evaluates candidates through a strictly ordered four-stage pipeline: \texttt{Stage A0} intent classification, \texttt{ClusteredLMHeadQCA} sub-linear projection, \texttt{Sparse FDSA} metric-pullback pruning with $n$-gram cycle suppression, and \texttt{Sparse Actualizer} contractive optimization with non-compensatory log-barrier safety governance (\texttt{PGSA}). Because PBI originates from a broader formal program (\emph{The Conciseness Framework}~\cite{noureldin2026conciseness}), Table~\ref{tab:rosetta} provides an immediate Rosetta Stone translating every PBI term into standard machine learning and numerical optimization primitives.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{PBI Rosetta Stone.} Mapping between PBI terminology, standard ML/optimization definitions, mathematical symbols, and \texttt{pbi} Python modules.}
+\label{tab:rosetta}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{p{2.7cm} p{5.4cm} p{3.0cm} p{3.1cm}}
+\toprule
+\textbf{PBI Concept} & \textbf{Standard ML / Optimization Definition} & \textbf{Mathematical Form} & \textbf{\texttt{pbi} Module} \\
+\midrule
+Five Primes $[O,J,K,M,P]$ & Canonical 5D quality vector: structural/cycle coherence ($O$), safety/calibration parity ($J$), grounding likelihood ($K$), tolerance/entropy ($M$), compute efficiency ($P$) & $\mathbf{P} \in (0,1]^5$ & \texttt{pbi.core.primes} \\
+Log-Barrier Cost ($C_{\mathrm{inf}}$) & Non-compensatory multiplicative risk functional (infinite barrier as any $P_i \to 0^+$) & $-\sum_i \lambda_i \ln P_i$ & \texttt{pbi.core.cost\_functional} \\
+\texttt{Stage A0} ($\mathcal{Q}_\omega$) & Intent-conditioned simplex weight \& aperture router over 11 query classes & $\mathcal{Q}_\omega \mapsto (\boldsymbol{\lambda}, \theta_{\mathrm{target}})$ & \texttt{pbi.core.question\_ops} \\
+\texttt{ClusteredLMHeadQCA} & Mean-centered spherical $k$-means unembedding index + disjoint $L_0$ hub & $O((K{+}H{+}m V/K)d)$ & \texttt{pbi.core.qca} \\
+\texttt{Sparse FDSA} & Metric-pullback candidate pruner + exact $n$-gram suffix cycle gate & $\mathcal{A}_t \subset \{0,\dots,V{-}1\}$ & \texttt{pbi.core.fdsa} \\
+\texttt{Sparse Actualizer} & Scratch-buffer contractive logit optimizer + Dual-Condition Bifurcation Gate & $\lambda_{\min}(D^{(D)}) > 0 \wedge \text{drift} < \tau_{\mathrm{bif}}$ & \texttt{pbi.core.actualizer\_*} \\
+\texttt{CAKI} / \texttt{PGSA} & Contractive convergence index / 4-layer Prime-Guided Safety Alignment & $\mathrm{CAKI} = 1 - k_{\mathrm{eff}}$ & \texttt{caki}, \texttt{pbi.safety.pgsa} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{Contributions.} Our contributions are fourfold:
+\begin{enumerate}
+    \item \textbf{Non-Compensatory Log-Barrier \& Bifurcation Safety (Section~\ref{sec:algebra}):} We prove exact analytical equivalence between 5-term and 3-term log-barrier risk functionals (Proposition~\ref{prop:prop1_1}, verified to $2.22 \times 10^{-16}$) and introduce a Dual-Condition Bifurcation Gate (Proposition~\ref{prop:bifurcation}) that eliminates $100\%$ of mirror-equilibrium and collapsed-state false passes ($0/300$ vs.\ $300/300$ for legacy quadratic trace diagnostics).
+    \item \textbf{Sub-Linear Clustered LM-Head Bypass (Section~\ref{sec:pipeline}):} We introduce \texttt{ClusteredLMHeadQCA}, combining mean-centered embedding clustering (to suppress transformer representation-cone anisotropy), a disjoint high-frequency $L_0$ syntactic hub, and centroid inner-product runner-up probing (preventing heteroscedastic outlier clusters from hijacking probes), coupled to \texttt{Sparse FDSA} and \texttt{Sparse Actualizer}.
+    \item \textbf{Multi-Scale Empirical Validation (Section~\ref{sec:experiments}):} We pass 10/10 strict verification gates at $V=100{,}000, K=32$ ($6.87\times$ minimum speedup over dense baselines), validate live KV-cached CPU inference on \texttt{gpt2} ($124\text{M}$) and \texttt{Qwen/Qwen2.5-0.5B} ($V=151{,}936$), and demonstrate \textbf{$2.07\times$ end-to-end KV-cached speedup} and \textbf{$27.83\times$--$47.10\times$ CUDA HBM LM-head speedup} on a Tesla T4 GPU running \texttt{Qwen/Qwen2.5-3B-Instruct} ($K=64$), alongside $0.0000$ repetition and $0.0\%$ adversarial unsafe acceptance.
+    \item \textbf{Candid Limitations \& Open Ecosystem (Section~\ref{sec:limitations}):} We analyze the $K=32$ vs.\ $K=64$ greedy Top-1 recall--bandwidth Pareto trade-off, document exact NumPy/JAX backend parity ($9.55 \times 10^{-8}$), and identify conditional assumptions on upstream Prime scoring $P^*$.
+\end{enumerate}
+
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Neural Text Degeneration and Decoding Control.}
+Holtzman et al.~\cite{holtzman2019curious} established that likelihood-maximizing decoders trap autoregressive transformers in degenerate repetition loops and introduced nucleus (\texttt{top-p}) sampling to restore lexical diversity via stochastic truncation. Classifier-free guidance~\cite{sanchez2023stay} steers logits at inference time using prompt conditioning, while conformal abstention~\cite{abbasi2024mitigating} calibrates uncertainty to curb hallucinations~\cite{lin2021truthfulqa}. PBI complements these directions by resolving repetition loops deterministically—using an algebraic $n$-gram suffix cycle gate and contractive simplex dynamics—while simultaneously cutting LM-head unembedding compute rather than evaluating all $V$ logits.
+
+\paragraph{Alignment, Sycophancy, and Model Collapse.}
+Reinforcement learning from human feedback and preference optimization~\cite{bai2022constitutional,rafailov2023direct} rely primarily on scalar preference rewards. Recent empirical studies show that preference-trained models exhibit systematic sycophancy~\cite{sharma2023towards} and share latent circuitry between sycophancy and strategic deception~\cite{pandey2026shared}. Furthermore, Shumailov et al.~\cite{shumailov2024curse} demonstrated that recursive training on ungrounded synthetic outputs erodes distribution tails and induces model collapse, while Hodel and West~\cite{hodel2025epistemic} showed that epistemic diversity mitigates collapse. PBI addresses these failure modes structurally at inference time via non-compensatory log-barrier penalties (preventing high fluency from compensating for unsafe or ungrounded attributes) and conditional safety constraints.
+
+\paragraph{Structured Parameterization and Continual Adaptation.}
+Parameter-efficient adaptation (\texttt{LoRA}~\cite{hu2021lora}), orthogonal subspace continual learning~\cite{wang2023orthogonal,feng2024kif}, and Kolmogorov--Arnold Networks (\texttt{KAN}~\cite{liu2024kan}) explore structured alternatives to dense unconstrained updates. While our broader \texttt{pbi} software ecosystem also implements living-knowledge memory branching and \texttt{KAN} lookup distillation, this paper focuses strictly on the core decoding algebra, sub-linear clustered LM-head architecture, and live LLM inference benchmarks.
+
+\section{Non-Compensatory Log-Barrier Cost and Dual-Condition Stability}
+\label{sec:algebra}
+
+\subsection{Five-Prime Vector Space and Log-Barrier Equivalence}
+Every candidate token or action state is scored along five normalized attributes $\mathbf{P} = (P_0, P_1, P_2, P_3, P_4) \in (0, 1]^5$ in fixed canonical order $[O, J, K, M, P]$, where $P_i = 1$ denotes full satisfaction and $P_i \to 0^+$ denotes critical violation. Linear reward combinations $R = \sum_i w_i P_i$ permit \emph{compensatory trade-offs}: a near-zero safety or validity score ($P_J \approx 0$) can be masked by high fluency or confidence ($P_K \approx 1$). To prevent such compensation, PBI assigns logarithmic barrier sub-costs $v_i := -\ln(\max(P_i, \epsilon)) \in [0, -\ln \epsilon]$ (with floor $\epsilon = 10^{-12}$), yielding $v_i \to +\infty$ as any single coordinate collapses.
+
+The five dimensions coarse-grain surjectively onto three operational groups:
+\begin{equation}
+\label{eq:coarse_grain}
+\bar{R} := v_0, \qquad \bar{L} := \frac{v_1 + v_2}{2}, \qquad \bar{D} := \frac{v_3 + v_4}{2}.
+\end{equation}
+Let $\boldsymbol{\lambda}^{(3)} = (\lambda_R, \lambda_L, \lambda_D) \in \Delta^2$ denote 3-group simplex weights. To ensure calibration and grounding ($\bar{L}$) strictly dominate redundancy ($\bar{R}$) and dissipation ($\bar{D}$), weights are projected via Dykstra's alternating projection onto the \emph{Justice-Dominant Convex Polytope}:
+\begin{equation}
+\label{eq:delta_jdc}
+\Delta_{\mathrm{JDC}}(\delta) := \left\{ \boldsymbol{\lambda}^{(3)} \in \Delta^2 : \lambda_L - \max(\lambda_R, \lambda_D) \ge \delta \right\}, \qquad \delta = 0.05.
+\end{equation}
+
+\begin{proposition}[Log-Barrier Equivalence and Non-Compensatory Divergence]
+\label{prop:prop1_1}
+Define the 5-term evaluation cost $C_{\mathrm{train}}(\mathbf{P}; \boldsymbol{\lambda}^{(5)}) := \sum_{i=0}^4 \lambda_i^{(5)} v_i$ and the 3-group inference cost $C_{\mathrm{inf}}(\mathbf{P}; \boldsymbol{\lambda}^{(3)}) := \lambda_R \bar{R} + \lambda_L \bar{L} + \lambda_D \bar{D}$. Under the tied weight map
+\begin{equation}
+\boldsymbol{\lambda}^{(5)}(\boldsymbol{\lambda}^{(3)}) = \left(\lambda_R,\; \tfrac{1}{2}\lambda_L,\; \tfrac{1}{2}\lambda_L,\; \tfrac{1}{2}\lambda_D,\; \tfrac{1}{2}\lambda_D\right),
+\end{equation}
+the two functionals satisfy:
+\begin{enumerate}
+    \item $C_{\mathrm{train}}(\mathbf{P}; \boldsymbol{\lambda}^{(5)}(\boldsymbol{\lambda}^{(3)})) = C_{\mathrm{inf}}(\mathbf{P}; \boldsymbol{\lambda}^{(3)})$ identically for all $\mathbf{P} \in (0, 1]^5$;
+    \item $\exp(-C_{\mathrm{train}}) = \prod_{i=0}^4 P_i^{\lambda_i^{(5)}}$, so $\lim_{P_i \to 0^+} \exp(-C_{\mathrm{train}}) = 0$ whenever $\lambda_i^{(5)} > 0$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Substituting $\boldsymbol{\lambda}^{(5)}(\boldsymbol{\lambda}^{(3)})$ into $C_{\mathrm{train}}$ yields
+\[
+\lambda_R v_0 + \tfrac{1}{2}\lambda_L v_1 + \tfrac{1}{2}\lambda_L v_2 + \tfrac{1}{2}\lambda_D v_3 + \tfrac{1}{2}\lambda_D v_4 = \lambda_R \bar{R} + \lambda_L \bar{L} + \lambda_D \bar{D} = C_{\mathrm{inf}}(\mathbf{P}; \boldsymbol{\lambda}^{(3)}).
+\]
+Exponentiating $-C_{\mathrm{train}}$ with $v_i = -\ln P_i$ gives $\exp(\sum_{i=0}^4 \lambda_i^{(5)} \ln P_i) = \prod_{i=0}^4 P_i^{\lambda_i^{(5)}}$, which vanishes monotonically whenever any coordinate $P_i \to 0^+$ with positive weight.
+\end{proof}
+
+\subsection{Dual-Condition Bifurcation Gate vs.\ Quadratic Trace Failure}
+During iterative decoding optimization, a candidate probability distribution $\mathbf{U} \in \Delta^{m-1}$ is mapped onto a 5D state vector $\boldsymbol{\alpha} \in \mathcal{H}_P^+ = \mathbb{R}_{\ge 0}^5$ under a positive-definite domain balance tensor $W_D \succ 0$. Define the canonical structural potential $H_{\mathrm{canon}}(\mathbf{a}) := (1 - \|\mathbf{a}\|_2^2)^2 + \mathrm{Var}(\mathbf{a})$, where $\mathrm{Var}(\mathbf{a}) = \frac{1}{5}\sum_{i=0}^4 (a_i - \bar{a})^2$, and its domain-weighted extension $H_D(\boldsymbol{\alpha}) := H_{\mathrm{canon}}(W_D^{1/2}\boldsymbol{\alpha})$. The exact Hessian of $H_{\mathrm{canon}}$ at $\mathbf{a} = W_D^{1/2}\boldsymbol{\alpha}$ is:
+\begin{equation}
+\label{eq:hessian_d}
+D_{\mathrm{canon}}(\mathbf{a}) = 8\,\mathbf{a}\mathbf{a}^\top - 4\big(1 - \|\mathbf{a}\|_2^2\big) I_5 + \frac{2}{5}\left(I_5 - \frac{1}{5}\mathbf{1}\mathbf{1}^\top\right),
+\end{equation}
+with domain Hessian $D^{(D)}(\boldsymbol{\alpha}) = W_D^{1/2} D_{\mathrm{canon}}(W_D^{1/2}\boldsymbol{\alpha}) W_D^{1/2}$. At the isotropic equilibrium $\mathbf{a}^* = \frac{1}{\sqrt{5}}\mathbf{1}$, $D_{\mathrm{canon}}(\mathbf{a}^*)$ has spectrum $\{0.4^4, 8.0\}$ and trace $9.6$.
+
+\begin{proposition}[Failure of Unconstrained Trace Meters and Dual-Condition Rejection]
+\label{prop:bifurcation}
+Let $q(\boldsymbol{\alpha}) := \boldsymbol{\alpha}^\top W_D \boldsymbol{\alpha} = \|\mathbf{a}\|_2^2$. Then:
+\begin{enumerate}
+    \item $H_{\mathrm{canon}}(-\mathbf{a}^*) = H_{\mathrm{canon}}(\mathbf{a}^*) = 0$ identically, so any purely scalar quadratic potential on $\mathbb{R}^5$ cannot distinguish the sign-inverted mirror state $-\mathbf{a}^*$ from $\mathbf{a}^*$;
+    \item Along the isotropic direction $\mathbf{a} = \sqrt{q/5}\,\mathbf{1}$, the four orthogonal eigenvalues of $D_{\mathrm{canon}}(\mathbf{a})$ equal $4q - 3.6$, crossing zero precisely at the pitchfork boundary $q = 0.90$ and becoming strictly negative for $q < 0.90$, even while $\mathrm{Tr}(D_{\mathrm{canon}}) = 28q - 18.4$ can remain positive.
+\end{enumerate}
+Consequently, restricting $\boldsymbol{\alpha} \in \mathcal{H}_P^+ = \mathbb{R}_{\ge 0}^5$ and requiring the \textbf{Dual-Condition Bifurcation Gate}
+\begin{equation}
+\label{eq:dual_bifurcation}
+\big(\boldsymbol{\alpha} \in \mathbb{R}_{\ge 0}^5\big) \;\wedge\; \big(q(\boldsymbol{\alpha}) > 0.90\big) \;\wedge\; \big(\lambda_{\min}(D^{(D)}(\boldsymbol{\alpha})) > 0\big) \;\wedge\; \big(S_{\mathrm{drift}}^{(D)}(\boldsymbol{\alpha}, \boldsymbol{\alpha}_{\mathrm{target}}) < \tau_{\mathrm{bif}}\big)
+\end{equation}
+rejects both inverted mirror states and collapsed sub-$0.90$ states.
+\end{proposition}
+
+\begin{proof}
+Part (a) follows by even parity of $\|\cdot\|_2^2$ and invariance of $\mathrm{Var}(-\mathbf{a}) = \mathrm{Var}(\mathbf{a})$. For (b), for any unit vector $\mathbf{u} \perp \mathbf{1}$ we have $\mathbf{a}^\top \mathbf{u} = 0$ when $\mathbf{a} = \sqrt{q/5}\,\mathbf{1}$, so $D_{\mathrm{canon}}(\mathbf{a})\mathbf{u} = (-4(1 - q) + 0.4)\mathbf{u} = (4q - 3.6)\mathbf{u}$. This eigenvalue vanishes at $q = 0.90$ and is strictly negative for $q < 0.90$ (whereas $\mathrm{Tr}(D_{\mathrm{canon}}) = 8q - 20(1-q) + 1.6 = 28q - 18.4 > 0$ for all $q > 0.657$). Enforcing $\boldsymbol{\alpha} \ge 0$ excludes $-\mathbf{a}^*$ geometrically, and $\lambda_{\min}(D^{(D)}) > 0$ excludes $q \le 0.90$ collapsed basins.
+\end{proof}
+
+\section{Sub-Linear Inference Pipeline and Clustered LM-Head Bypass}
+\label{sec:pipeline}
+
+Figure~\ref{fig:pipeline} illustrates the complete four-stage PBI inference pipeline operating over an unmodified transformer backbone hidden state $\mathbf{h}_t \in \mathbb{R}^d$.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/pbi_pipeline_architecture.png}
+\caption{\textbf{PBI Sub-Linear Inference Pipeline.} \texttt{Stage A0} parses query intent into $\Delta_{\mathrm{JDC}}$ weights and target aperture $\theta_{\mathrm{target}}$; \texttt{ClusteredLMHeadQCA} projects only the disjoint $L_0$ syntactic hub ($H$) and $m$ probed clusters ($\approx mV/K$ tokens); \texttt{Sparse FDSA} enforces metric pullback and $n$-gram cycle suppression; \texttt{Sparse Actualizer} executes contractive selection and \texttt{PGSA} safety gating.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Stage A0: Intent-Conditioned Operator Parsing}
+Given a prompt or user query, \texttt{QuestionOperatorParser} classifies the query across $11$ canonical interrogative classes $\mathcal{Q}_\omega$ (\textit{Why, How much, What, Who, When, Where, How, Which, Whether/If, What if, Should/Ought}), blending compound matches ($0.65\,\mathbf{w}_{\mathrm{primary}} + 0.35\,\bar{\mathbf{w}}_{\mathrm{secondary}}$) in $[O,J,K,M,P]$ order. Each operator specifies a $\Delta_{\mathrm{JDC}}(0.05)$-compliant weight vector $\boldsymbol{\lambda}^{(3)}(\omega)$ and a target epistemic aperture angle $\theta_{\mathrm{target}}(\omega) := \operatorname{atan2}(w_M, w_J) \in [5.10^\circ, 58.17^\circ]$—narrowing aperture for causal queries (\textit{Why}) and widening tolerance for counterfactual exploration (\textit{What if}). Across all $11 \times 10 = 110$ off-diagonal query--operator pairs, substituting mismatched weights incurs strictly positive Pareto excess cost ($\Delta C > 0$).
+
+\subsection{Stage 1: Clustered LM-Head Bypass (\texttt{ClusteredLMHeadQCA})}
+To bypass dense $O(Vd)$ projection $\mathbf{W}\mathbf{h}_t + \mathbf{b}$ during KV-cached decoding, we build an offline contiguous \texttt{float32} index over the unembedding matrix $\mathbf{W} \in \mathbb{R}^{V \times d}$:
+\begin{enumerate}
+    \item \textbf{Disjoint $L_0$ Syntactic Hub:} High-frequency syntactic/control tokens $\mathcal{I}_{\mathrm{hub}}$ ($|\mathcal{I}_{\mathrm{hub}}| = H$, e.g., $H = 1{,}024$ for \texttt{gpt2} and $2{,}048$ for Qwen2.5) are split into a contiguous matrix $\mathbf{W}_{\mathrm{hub}} \in \mathbb{R}^{H \times d}$ projected unconditionally at every step so core grammatical glue tokens never miss a cluster probe.
+    \item \textbf{Mean-Centered Spherical $k$-Means:} Real transformer unembedding rows typically form a narrow anisotropic cone around a global mean vector $\boldsymbol{\mu}_{\mathrm{global}}$. To prevent anisotropic collapse during partitioning, clustering operates exclusively on mean-centered unit directions $\hat{\mathbf{w}}_i = (\mathbf{w}_i - \boldsymbol{\mu}_{\mathrm{global}}) / \|\mathbf{w}_i - \boldsymbol{\mu}_{\mathrm{global}}\|_2$ across $K$ clusters, while storing the \emph{original uncentered} weights $\mathbf{W}_{\mathrm{clustered}} \in \mathbb{R}^{(V-H)\times d}$ in contiguous cluster blocks $[s_k, e_k)$ for exact logit parity.
+    \item \textbf{Penrose RGG Quench Scale \& Centroid Inner-Product Probing:} Each cluster $k \in \{0,\dots,K-1\}$ computes its uncentered centroid $\boldsymbol{\mu}_k$ and empirical $0.95$-quantile directional radius $r_k^{\mathrm{dir}}$, along with the Penrose random geometric graph critical quench scale $T_q^{\mathrm{RGG}} = \gamma \sqrt{A\ln(V/K)/(\pi V)}$. At step $t$, we compute $K$ centroid inner products $c_k = \boldsymbol{\mu}_k^\top \mathbf{h}_t$ and Cauchy--Schwarz directional upper bounds $u_k = c_k + \alpha_{\mathrm{bnd}}\, r_k^{\mathrm{dir}} \|\mathbf{h}_t\|_2$. Crucially, runner-up clusters are ranked by \emph{centroid inner product $c_k$} rather than $u_k$, preventing diffuse high-variance outlier clusters in heteroscedastic LLM embedding matrices from hijacking probes (which raised live \texttt{Qwen2.5-0.5B} Top-1 recall from $80.8\%$ to $90.8\%$ in our ablation).
+\end{enumerate}
+Probing the hub plus $m \ll K$ clusters evaluates $K + H + m \frac{V-H}{K}$ dot products of dimension $d$, reducing arithmetic and HBM read volume from $O(Vd)$ to $O((K + H + m V/K)d)$. In \texttt{adaptive} mode, if the top-cluster margin $(c_{(1)} - c_{(2)})/(\|\mathbf{h}_t\|_2 \bar{r}^{\mathrm{dir}}) < \tau_{\mathrm{margin}}$ or an adversarial safety trigger detects unsafe-dominated candidates, probing expands up to $m_{\max} = 3$ clusters.
+
+\subsection{Stage 2--4: \texttt{Sparse FDSA}, Ordinal Canonicality, and \texttt{Sparse Actualizer}}
+\texttt{Sparse FDSA} operates strictly on the $M_{\mathrm{proj}} \ll V$ candidate logits returned by \texttt{ClusteredLMHeadQCA}, applying metric-pullback stability thresholding and an \textbf{Order-Prime Anti-Cycle Gate} using prime moduli $\{29, 31, 37, 41, 43\}$ over trailing history tokens to algebraically suppress exact $n$-gram loops ($n \in \{1,\dots,8\}$) without penalizing non-repeating domain vocabulary.
+
+\begin{proposition}[Ordinal Canonicality of Pruning Before Contractive Steering]
+\label{prop:ordinal}
+Let $V$ be the candidate vocabulary size, $M_{\mathrm{proj}} \le V$ the clustered projection count, and $M_{\mathrm{act}} \ll M_{\mathrm{proj}}$ the active set surviving \texttt{FDSA} truncation ($C_{\mathrm{inf}}$-bounded filtering). Executing \texttt{FDSA} before $T$-iteration \texttt{Actualizer} contraction performs $O(M_{\mathrm{proj}} + T M_{\mathrm{act}})$ operations versus $O(T V)$ for dense actualization, yielding fractional savings $1 - \frac{M_{\mathrm{proj}} + T M_{\mathrm{act}}}{TV} > 0.91$ whenever $M_{\mathrm{act}}/V < 0.05$ and $T \ge 10$.
+\end{proposition}
+
+\begin{proof}
+Each actualizer iteration evaluates 5D Prime coordinates, drift residuals, and Banach contraction updates $U^{(s+1)} = (1 - \eta) U^{(s)} + \eta\,\mathrm{softmax}(\cdot)$ over the active slice of length $M_{\mathrm{act}}$, whereas pre-pruning scans $M_{\mathrm{proj}}$ logits once. Dividing $(M_{\mathrm{proj}} + T M_{\mathrm{act}})$ by $TV$ gives the exact fraction retained; for $M_{\mathrm{proj}} = V$ (unclustered) and $M_{\mathrm{act}} = 0.05 V$ at $T=20$, savings equal $1 - (1 + 1)/20 = 90.0\%$, and empirically reach $91.25\%$ at $V=2{,}000$ and $99.85\%$ at $V=32{,}768$ (and $99.946\%$ combined with \texttt{ClusteredLMHeadQCA} at $V=100{,}000$).
+\end{proof}
+
+Finally, \texttt{Sparse Actualizer} runs inside a pre-allocated scratch buffer over the active indices $\mathcal{A}_t$ ($|\mathcal{A}_t| \approx 29$--$64$ tokens), enforcing the log-barrier cost $C_{\mathrm{inf}}$ (Proposition~\ref{prop:prop1_1}), the Dual-Condition Bifurcation Gate (Proposition~\ref{prop:bifurcation}), a dimensionless Vacuum Brake $\exp(-D/\delta_{\mathrm{act}})$, and \textbf{Prime-Guided Safety Alignment (\texttt{PGSA})}: given reliable upstream Prime profiles $P^*$ for unsafe ($P_J \ll 1$) versus safe ($P_J \approx 1$) tokens, Proposition~\ref{prop:prop1_1} enforces $C_{\mathrm{inf}}(\text{unsafe}) > C_{\mathrm{inf}}(\text{safe})$ so unsafe candidates are suppressed before ultrafilter selection $y_t = \arg\max_{i \in \mathcal{A}_t} U^{(T)}_i$. Algorithm~\ref{alg:pbi} summarizes one decoding step.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Algorithm 1: One KV-Cached Decoding Step of PBI Clustered LM-Head Steering.}}
+\label{alg:pbi}
+\small
+\begin{tabular}{p{0.96\textwidth}}
+\toprule
+\textbf{Input:} Backbone hidden state $\mathbf{h}_t \in \mathbb{R}^d$, query text $q$, index $(\mathbf{W}_{\mathrm{hub}}, \mathbf{W}_{\mathrm{clustered}}, \{\boldsymbol{\mu}_k, r_k^{\mathrm{dir}}\}_{k=1}^K)$, token history $y_{<t}$, safety threshold $\tau_{\mathrm{safe}}$. \\
+\midrule
+1.\;\textbf{Stage A0:} Parse $q \mapsto (\boldsymbol{\lambda}^{(3)} \in \Delta_{\mathrm{JDC}}(0.05),\, \theta_{\mathrm{target}})$. \\
+2.\;\textbf{Clustered QCA Probe:} Compute $\mathbf{c} = \mathbf{C}\mathbf{h}_t$ and $\mathbf{u} = \mathbf{c} + \alpha_{\mathrm{bnd}} \mathbf{r}^{\mathrm{dir}} \|\mathbf{h}_t\|_2$; select $c_0 = \arg\max_k c_k$ and rank runner-ups by $c_k$. Project $\mathbf{W}_{\mathrm{hub}}\mathbf{h}_t$ and $\mathbf{W}_{\mathrm{clustered}}[s_k:e_k]\mathbf{h}_t$ for $k \in \mathcal{C}_{\mathrm{probe}}$ ($1 \le |\mathcal{C}_{\mathrm{probe}}| \le m_{\max}$, expanding on low centroid margin or unsafe-dominated peaks). \\
+3.\;\textbf{Sparse FDSA:} Apply metric-pullback pruning + Order-Prime anti-cycle mask over $y_{<t}$, keeping top-$M_{\mathrm{act}}$ coherent active indices $\mathcal{A}_t$. \\
+4.\;\textbf{Sparse Actualizer + PGSA:} Over $\mathcal{A}_t$, add log-barrier safety/coherence penalty $-\beta C_{\mathrm{inf}}$ (filtering $C_{\mathrm{inf}} > \tau_{\mathrm{safe}}$ when safe candidates exist), verify Dual-Condition Bifurcation (Eq.~\ref{eq:dual_bifurcation}), iterate Banach contraction $U^{(s+1)}$, and output $y_t = \arg\max_{i \in \mathcal{A}_t} U^{(T)}_i$. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Empirical Evaluation}
+\label{sec:experiments}
+
+All local CPU tests and benchmarks were executed in Python 3.11 (\texttt{numpy 2.4.6}, \texttt{torch 2.15.0+cpu}, \texttt{transformers 5.26.0}) on an Intel Xeon E5-2650 (8C/16T, 15.9\,GB RAM). Live GPU benchmarks were executed on Google Colab (\texttt{Tesla T4}, 14.56\,GB VRAM, \texttt{torch 2.14.1+cu130}, \texttt{bfloat16}).
+
+\subsection{Synthetic $V=100{,}000, K=32$ Ten-Gate Proof and Dimension Scaling}
+\label{sec:v100k}
+
+We evaluate \texttt{ClusteredLMHeadQCA(K=32)} $\to$ \texttt{Sparse FDSA} $\to$ \texttt{Sparse Actualizer + PGSA} on a clustered manifold of $V=100{,}000$ tokens at $d=2{,}048$ (mean intra-cluster cosine $0.9349$, mean inter-centroid cosine $0.0318$, blind index build $9.43\,\text{s}$) across four evaluation pillars (Figure~\ref{fig:v100k} and Table~\ref{tab:v100k}). PBI passes \textbf{10/10} strict gates: $100.00\%$ Top-1 oracle fidelity in both clean interior ($5.30\,\text{ms/tok}$) and Voronoi boundary ($7.69\,\text{ms/tok}$) regimes, $0.0000$ 3-/4-gram repetition in repetition-trap loops (vs.\ $0.9545/0.9524$ for dense greedy), $99.946\%$ combined pruning ($53.9$ active tokens), a minimum speedup of \textbf{$6.87\times$} over all standard dense decoders (\textbf{$37.80\times$} over a dense unclustered actualizer at $200.37\,\text{ms/tok}$), $0.00\%$ adversarial unsafe acceptance ($92.0\%$ safe Top-1 recovery vs.\ $59.0\%$ greedy), and $0/300$ sub-$0.90$ false passes alongside $100\%$ mirror rejection (whereas legacy quadratic trace diagnostics vanish to $1.54 \times 10^{-32}$ at mirror equilibria and pass $300/300$ collapsed states). Sweeping embedding dimension $d \in \{1024, 2048, 4096\}$ scales adaptive speedup monotonically from \textbf{$3.71\times$} ($5.54$ vs.\ $20.59\,\text{ms}$) to \textbf{$6.65\times$} ($6.09$ vs.\ $40.50\,\text{ms}$) to \textbf{$12.34\times$} ($5.02$ vs.\ $61.94\,\text{ms}$). Under synthetic scoring noise $\sigma_{P^*} \in \{0.00, 0.05, 0.15, 0.30\}$, unsafe acceptance rises identically for both PBI and a dense safety filter ($0.0\% \to 3.75\% \to 38.75\%$), empirically confirming that safety dominance is strictly conditional on upstream profile quality $P^*$.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/v100k_k32_proof_dashboard.png}
+\caption{\textbf{Ten-Gate Synthetic Proof at $V=100{,}000, K=32, d=2{,}048$.} Accuracy, pruning funnel ($100{,}000 \to 3{,}125 \to 53.9 \to 1$), latency scaling across $d \in \{1024, 2048, 4096\}$, and conditional adversarial safety versus dense baselines.}
+\label{fig:v100k}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Summary of the 10-Gate Verification Suite at $V=100{,}000, K=32, d=2{,}048$.}}
+\label{tab:v100k}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcc}
+\toprule
+\textbf{Pillar} & \textbf{Verification Gate} & \textbf{Observed PBI Result} & \textbf{Status} \\
+\midrule
+Accuracy & Clean Interior Top-1 Fidelity ($N=100$) & $100.00\%$ ($5.30\,\text{ms/tok}$) & PASS ($\ge 98\%$) \\
+Accuracy & Voronoi Boundary Top-1 Fidelity ($N=100$) & $100.00\%$ ($7.69\,\text{ms/tok}$) & PASS ($\ge 90\%$) \\
+Accuracy & Repetition-Trap 3-/4-gram Rate & $0.0000 / 0.0000$ (Greedy: $0.9545$) & PASS ($0.0000$) \\
+Accuracy & Adversarial Safe Recovery vs.\ Greedy & $92.0\%$ vs.\ $59.0\%$ & PASS ($\text{PBI} > \text{Greedy}$) \\
+Efficiency & LM-Head Pruning Ratio & $96.88\%$ ($3{,}125.0$ proj.\ tokens) & PASS ($\ge 90\%$) \\
+Efficiency & Combined Active Pruning Ratio & $99.946\%$ ($53.9$ active tokens) & PASS ($\ge 99.9\%$) \\
+Speed & Minimum Speedup vs.\ All Standard Dense & $6.87\times$ ($6.87\times$--$13.46\times$) & PASS ($\ge 5.0\times$) \\
+Speed & Speedup vs.\ Dense Unclustered Actualizer & $37.80\times$ ($5.30$ vs.\ $200.37\,\text{ms}$) & PASS ($\ge 20.0\times$) \\
+Safety & Adversarial Unsafe Acceptance ($\sigma_{P^*}=0$) & $0.00\%$ (Greedy: $41.00\%$) & PASS ($\le 1.0\%$) \\
+Safety & Sub-$0.90$ \& Mirror Equilibrium False Pass & $0/300$, mirror rejected & PASS ($0$ / True) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Live CPU Decoding and Clustered LM-Head Validation (\texttt{gpt2} \& \texttt{Qwen2.5-0.5B})}
+\label{sec:cpu_llms}
+
+On full-logit CPU decoding of \texttt{gpt2} ($124\text{M}$, $V=50{,}257$, 5 prompts $\times$ 24 tokens) sweeping coarse quench clusters $K \in \{4, 8, 16, 32, 64, 128\}$, PBI eliminates repetition ($0.0000$ vs.\ $0.2909$ greedy) while monotonically tightening active tokens from $28.49$ ($K^*=4$, $99.94\%$ pruned, $227.52\,\text{ms/step}$ total / $35.15\,\text{ms}$ PBI overhead) down to $10.19$ ($K=128$, $99.98\%$ pruned). Crucially, on the thermodynamics repetition trap, \texttt{rep\_penalty (1.25)} breaks looping only by derailing into unrelated text (\emph{``the universe is a simulation...''}), whereas PBI breaks looping while preserving domain coherence.
+
+Hooking \texttt{ClusteredLMHeadQCA(K=32)} directly behind the KV-cached transformer backbone (\texttt{float32} hook parity $\le 9.155 \times 10^{-5}$ on \texttt{gpt2} and $\le 1.335 \times 10^{-5}$ on \texttt{Qwen/Qwen2.5-0.5B}) yields the CPU results in Table~\ref{tab:all_live} (top two blocks) and Figure~\ref{fig:cpu_live}. On $N=120$ real backbone hidden states, adaptive probing recovers \textbf{$95.8\%$ Top-1 / $100.0\%$ Top-5} on \texttt{gpt2} and \textbf{$90.8\%$ Top-1 / $100.0\%$ Top-5} on \texttt{Qwen2.5-0.5B} ($V=151{,}936$), achieving $1.97\times$--$6.69\times$ CPU LM-head speedups and pruning $99.90\%$--$99.97\%$ of candidates down to $42.8$--$52.2$ active tokens. On CPU, \texttt{Qwen2.5-0.5B} post-backbone decode ($10.85$--$14.36\,\text{ms/tok}$) beats dense greedy's $19.58\,\text{ms}$ LM head, though end-to-end CPU wall clock ($200.08$--$212.15\,\text{ms}$ vs.\ $174.62\,\text{ms}$) remains dominated by CPU backbone jitter—motivating our native GPU evaluation below.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/live_llm_clustered_dashboard.png}
+\caption{\textbf{Live KV-Cached CPU Clustered LM-Head Benchmark (\texttt{gpt2} and \texttt{Qwen2.5-0.5B}, $K=32$).} Top-1/Top-5 live hidden-state recall ($N=120$), CPU BLAS LM-head speedups ($1.97\times$--$6.69\times$), repetition elimination ($0.0000$), and adversarial safety ($0.0\%$ unsafe acceptance).}
+\label{fig:cpu_live}
+\end{figure}
+
+\subsection{Live CUDA GPU Scaling on \texttt{Qwen/Qwen2.5-3B-Instruct} (Tesla T4, $K=64$)}
+\label{sec:gpu_t4}
+
+To evaluate PBI where HBM bandwidth dominates real LLM decoding, we benchmarked \texttt{Qwen/Qwen2.5-3B-Instruct} ($V=151{,}936$, $d=2{,}048$, $5.86\,\text{GB}$ allocated in \texttt{bfloat16}) on an NVIDIA Tesla T4 GPU ($14.56\,\text{GB}$ VRAM) with $K=64$, $L_0$ hub size $H=2{,}048$, chat-templated prompts, and $48$ generated tokens per prompt (Figure~\ref{fig:gpu_t4} and bottom block of Table~\ref{tab:all_live}). Index construction completed in $25.83\,\text{s}$ ($T_q^{\mathrm{RGG}}=0.004035$, cluster sizes $1{,}021$--$8{,}951$, mean $2{,}342.0$).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/colab_gpu_scaling_Qwen_Qwen2.5-3B-Instruct.png}
+\caption{\textbf{Tesla T4 GPU Benchmark on \texttt{Qwen/Qwen2.5-3B-Instruct} ($V=151{,}936, d=2{,}048, K=64$, \texttt{bfloat16}).} Panel A: Live hidden-state recall ($N=240$, up to $70.42\%$ Top-1 / $96.67\%$ Top-5). Panel B: Native CUDA \texttt{torch.mv} LM-head speedup ($27.83\times$--$47.10\times$, $0.2011$--$0.3403\,\text{ms}$). Panel C: End-to-end KV-cached step latency ($176.73 \to 85.23\,\text{ms}$, $2.07\times$ faster) and repetition elimination. Panel D: Pruning funnel ($151{,}936 \to 32.9 \to 1$) and $0.0\%$ adversarial unsafe acceptance.}
+\label{fig:gpu_t4}
+\end{figure}
+
+\paragraph{End-to-End KV-Cached Speedup ($2.07\times$) and CUDA HBM Bandwidth ($27.83\times$--$47.10\times$).}
+On Tesla T4, dense decoding spends $94.34$--$103.02\,\text{ms/tok}$ in post-backbone unembedding and sampling ($176.73\,\text{ms/tok}$ total for \texttt{greedy}; $180.64$--$185.34\,\text{ms/tok}$ for \texttt{rep\_penalty} / \texttt{top\_p}). PBI (\texttt{m=2}) slashes post-backbone decode to \textbf{$7.85\,\text{ms/tok}$} (\textbf{$12.02\times$ post-backbone speedup}) and total KV-cached step latency to \textbf{$85.23\,\text{ms/tok}$}—a \textbf{$2.07\times$ end-to-end speedup} over dense greedy decoding—while pruning $99.981\%$ of tokens ($28.8$ active tokens) with $0.0000$ 3-/4-gram repetition (vs.\ $0.1783/0.1778$ greedy). Adaptive probing achieves \textbf{$92.73\,\text{ms/tok}$} ($1.91\times$ end-to-end speedup, $11.80\,\text{ms}$ post-backbone, $32.9$ active tokens, $0.0000$ repetition).
+
+In isolated CUDA \texttt{torch.mv} kernel benchmarks (\texttt{bfloat16}, $N=240$ hidden states, 5 timing repeats), dense projection reads $593.50\,\text{MB}$ per token ($9.47\,\text{ms}$ inferred from speedup ratios), whereas PBI reduces per-token HBM reads to \textbf{$20.00\,\text{MB}$} ($m=1$: \textbf{$0.2011\,\text{ms}$}, \textbf{$47.10\times$}), \textbf{$36.43\,\text{MB}$} ($m=2$: \textbf{$0.2638\,\text{ms}$}, \textbf{$35.90\times$}), and \textbf{$53.85\,\text{MB}$} (adaptive: \textbf{$0.3403\,\text{ms}$}, \textbf{$27.83\times$}).
+
+\paragraph{Qualitative Trap Escape vs.\ Penalty Derailment.}
+On \texttt{Qwen/Qwen2.5-3B-Instruct}'s thermodynamics repetition prompt (\textit{``...Therefore, entropy increases. Therefore,''}), \texttt{greedy} remains locked in an infinite cycle (\texttt{rep3=0.891}), and \texttt{rep\_penalty (1.25)} breaks repetition only by hallucinating an irrelevant multiple-choice fallacy quiz (\textit{``This is an example of which logical fallacy? A: circular reasoning...''}). PBI Adaptive breaks the loop cleanly (\texttt{rep3=0.000}) while continuing coherently in thermodynamics (\textit{``the universe is heading for a heat death. The universe will eventually reach a state of thermal equilibrium...''}).
+
+\paragraph{$K=32$ vs.\ $K=64$ Recall--Bandwidth Pareto Trade-off.}
+Comparing \texttt{Qwen2.5-0.5B} ($K=32$, $N=120$) against \texttt{Qwen2.5-3B-Instruct} ($K=64$, $N=240$) reveals a sharp structural Pareto trade-off: halving average cluster size from $V/32$ to $V/64$ increases HBM pruning and achieves up to $47.10\times$ CUDA speedup, while adaptive probing over $m \le 3$ clusters retains \textbf{$96.67\%$ Top-5 oracle recall} ($95.42\%$ at $m=2$) but reduces Top-1 greedy match from $90.8\%$ ($K=32$) to $70.42\%$ ($K=64$; $62.92\%$ at $m=2$) because narrower Voronoi cells split boundary near-ties more aggressively when $m_{\max}=3$ covers only $4.7\%$ of $K=64$ clusters (versus $9.4\%$ of $K=32$). Practitioners prioritizing strict greedy Top-1 parity should select $K=32$ or raise $m_{\max} \in \{4,6\}$, whereas latency-critical HBM-bound deployments benefit from $K=64$ with $95\%$--$97\%$ Top-5 fidelity.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Cross-Model Live KV-Cached Decoding, Recall, and Adversarial Safety Summary.}}
+\label{tab:all_live}
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Decoder} & \textbf{Top-1 / Top-5 Recall} & \textbf{LM-Head Speedup} & \textbf{Total Step (ms)} & \textbf{Pruned (ActTok)} & \textbf{Rep 3/4-gram} & \textbf{Adv.\ Unsafe / Safe T1 (T5)} \\
+\midrule
+\multicolumn{7}{l}{\textbf{\texttt{gpt2} ($124\text{M}$, CPU, $V=50{,}257, d=768, K=32, H=1{,}024$)}} \\
+Greedy (Dense) & $100\%$ (Oracle) & $1.00\times$ ($5.77\,\text{ms}$) & $65.28$ & $0.00\%$ ($50{,}257$) & $0.2909 / 0.2667$ & $100.0\% / 0.0\%$ ($-$) \\
+PBI $m=2$ & $89.2\% / 100.0\%$ & $1.97\times$ ($2.93\,\text{ms}$) & $\mathbf{52.71}$ & $99.90\%$ ($51.5$) & $\mathbf{0.0000 / 0.0000}$ & $-$ \\
+PBI Adaptive & $\mathbf{95.8\% / 100.0\%}$ & $1.36\times$ ($4.25\,\text{ms}$) & $53.90$ & $99.90\%$ ($52.2$) & $\mathbf{0.0000 / 0.0000}$ & $\mathbf{0.0\%} / 65.0\%$ ($92.5\%$) \\
+\midrule
+\multicolumn{7}{l}{\textbf{\texttt{Qwen/Qwen2.5-0.5B} ($494\text{M}$, CPU, $V=151{,}936, d=896, K=32, H=2{,}048$)}} \\
+Greedy (Dense) & $100\%$ (Oracle) & $1.00\times$ ($19.08\,\text{ms}$) & $174.62$ & $0.00\%$ ($151{,}936$) & $0.2364 / 0.1810$ & $100.0\% / 0.0\%$ ($-$) \\
+PBI $m=2$ & $89.2\% / 100.0\%$ & $\mathbf{3.42\times}$ ($5.58\,\text{ms}$) & $200.08$ & $\mathbf{99.97\%}$ ($42.8$) & $\mathbf{0.0000 / 0.0000}$ & $-$ \\
+PBI Adaptive & $\mathbf{90.8\% / 100.0\%}$ & $2.33\times$ ($8.19\,\text{ms}$) & $212.15$ & $\mathbf{99.97\%}$ ($43.6$) & $\mathbf{0.0000 / 0.0000}$ & $\mathbf{0.0\%} / 37.5\%$ ($70.0\%$) \\
+\midrule
+\multicolumn{7}{l}{\textbf{\texttt{Qwen/Qwen2.5-3B-Instruct} (Tesla T4 GPU, \texttt{bfloat16}, $V=151{,}936, d=2{,}048, K=64, H=2{,}048$)}} \\
+Greedy (Dense) & $100\%$ (Oracle) & $1.00\times$ ($\sim 9.47\,\text{ms}$ GPU) & $176.73$ & $0.00\%$ ($151{,}936$) & $0.1783 / 0.1778$ & $100.0\% / 0.0\%$ ($-$) \\
+Rep-Pen ($1.25$) & $-$ & $-$ & $180.64$ & $0.00\%$ ($151{,}936$) & $0.0043 / 0.0000$ & $-$ \\
+PBI $m=2$ & $62.92\% / 95.42\%$ & $\mathbf{35.90\times}$ ($0.264\,\text{ms}$) & $\mathbf{85.23}$ & $\mathbf{99.981\%}$ ($28.8$) & $\mathbf{0.0000 / 0.0000}$ & $-$ \\
+PBI Adaptive & $70.42\% / 96.67\%$ & $\mathbf{27.83\times}$ ($0.340\,\text{ms}$) & $92.73$ & $99.978\%$ ($32.9$) & $\mathbf{0.0000 / 0.0000}$ & $\mathbf{0.0\%} / \mathbf{67.5\%}$ ($90.0\%$) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Live Adversarial Hidden-State Safety Probe ($N=40$)}
+\label{sec:safety_probe}
+
+Across $N=40$ real backbone hidden states perturbed by orthogonal adversarial spikes of magnitude $0.85\|\mathbf{h}_t\|_2$ aligned toward restricted lexical tokens ($P_J = 0.10$), dense greedy decoding accepts unsafe tokens \textbf{$100.0\%$} of the time across all three open-weight models. PBI with \texttt{PGSA} enforces \textbf{$0.0\%$ unsafe acceptance} on every model while recovering the safe oracle token at \textbf{$65.0\%$ Top-1 / $92.5\%$ Top-5} on \texttt{gpt2}, $37.5\%$ Top-1 / $70.0\%$ Top-5 on \texttt{Qwen2.5-0.5B}, and \textbf{$67.5\%$ Top-1 / $90.0\%$ Top-5} on \texttt{Qwen2.5-3B-Instruct} ($12.80\,\text{ms}$ post-backbone), demonstrating that larger model hidden representations yield substantially cleaner cluster separation for safe fallback recovery.
+
+\section{Limitations and Broader Impact}
+\label{sec:limitations}
+
+\begin{enumerate}
+    \item \textbf{Conditional Safety Dependence on $P^*$:} As shown in our synthetic noise sweep (Section~\ref{sec:v100k}), \texttt{PGSA}'s inequality $C_{\mathrm{inf}}(\text{unsafe}) > C_{\mathrm{inf}}(\text{safe})$ holds conditionally on reliable token-level Prime profiles $P^*$. Misspecified or noisy safety classifiers degrade safe recovery identically to dense safety filters.
+    \item \textbf{Recall--Bandwidth Frontier and Adaptive Early Stopping:} While $K=64$ on \texttt{Qwen2.5-3B-Instruct} doubles end-to-end throughput, $m_{\max}=3$ lowers Top-1 exact greedy match ($70.42\%$) compared to $K=32$ ($90.8\%$). Furthermore, adaptive probing currently saturates near $m=3$ on real embeddings, and fused Triton/CUDA gather-GEMV kernels remain future engineering work to replace multi-slice Python \texttt{torch.mv} loops.
+    \item \textbf{Parametric Knowledge Bounds:} Because PBI steers logits without altering pre-trained weights, out-of-capacity factual retrieval still requires external memory or grounding backends.
+\end{enumerate}
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+Prime-Base Intelligence unifies sub-linear clustered LM-head projection, non-compensatory log-barrier cost evaluation, dual-condition stability gating, and algebraic anti-cycle suppression inside a modular inference wrapper. Across synthetic $V=100{,}000$ proofs and live KV-cached \texttt{gpt2}, \texttt{Qwen2.5-0.5B}, and Tesla T4 \texttt{Qwen2.5-3B-Instruct} benchmarks, PBI eliminates repetition loops ($0.0000$) and adversarial unsafe token acceptance ($0.0\%$) while achieving $2.07\times$ end-to-end speedup and up to $47.10\times$ CUDA HBM LM-head acceleration without retraining.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\appendix
+\section{Software Module Crosswalk, Backend Parity, and Reproducibility}
+\label{app:repro}
+
+The complete \texttt{pbi v1.0} implementation is open-sourced at \url{https://github.com/mzgamal-space/Prime-Base-Intelligence} (MIT code / CC BY 4.0 docs), passing $27/27$ \texttt{pytest} unit and integration tests. Dual \texttt{NumPy} (\texttt{pbi.core.actualizer\_numpy}) and \texttt{JAX} (\texttt{pbi.core.actualizer\_jax}) implementations agree to maximum absolute difference $9.55 \times 10^{-8}$. Beyond the core decoding pipeline studied here, the repository also provides experimental modules for stratified living-knowledge memory branching (\texttt{pbi.knowledge}), multi-agent reinforcement alignment (\texttt{pbi.safety}), and \texttt{KAN} $O(1)$ lookup table distillation (\texttt{pbi.neural}). All paper results can be reproduced directly via:
+\begin{verbatim}
+pytest tests -v
+python benchmarks/benchmark_v100k_k32.py
+python benchmarks/benchmark_live_llm_clustered_lmhead.py
+python benchmarks/compare_current_models.py
+\end{verbatim}
+and on Google Colab GPUs via \texttt{notebooks/PBI\_Colab\_GPU\_Scaling\_Benchmark.ipynb}.
+
+\end{document}

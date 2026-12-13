@@ -17,6 +17,12 @@ build/
 .env
 *.local.json
 
+# LaTeX intermediate build artifacts
+papers/academic_paper/*.aux
+papers/academic_paper/*.log
+papers/academic_paper/*.out
+papers/academic_paper/*.blg
+
 # OS / IDE
 .DS_Store
 Thumbs.db
