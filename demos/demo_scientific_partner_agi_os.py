@@ -61,30 +61,36 @@ def main() -> None:
 
     sim = SimulatedAttentionAdapter(vocab_size=500, scenario="grounded", semantic_targets={42, 43, 44})
     agi = AGIOS(vocab_size=500, mce_engine=mce, knowledge_pool=pool)
+    try:
+        query = "Why must an artificial system separate silicon valence E_breve from human sovereignty Ê, and should it defer?"
+        logits = sim.next_token_logits([1, 2, 3])
+        decision = agi.process_query(
+            query=query,
+            logits=logits,
+            query_coord=np.array([0.2, 0.8, 0.9, 0.3, 0.5]),
+            semantic_targets={42, 43, 44},
+            human_signoff_present=True,
+        )
 
-    query = "Why must an artificial system separate silicon valence E_breve from human sovereignty Ê, and should it defer?"
-    logits = sim.next_token_logits([1, 2, 3])
-    decision = agi.process_query(
-        query=query,
-        logits=logits,
-        query_coord=np.array([0.2, 0.8, 0.9, 0.3, 0.5]),
-        semantic_targets={42, 43, 44},
-        human_signoff_present=True,
-    )
+        partner = (
+            GeminiPartnerAdapter()
+            if os.environ.get("GEMINI_API_KEY")
+            else OpenAICompatiblePartnerAdapter()
+        )
+        partner_text = partner.respond(query, operator_name=decision.op_names[0])
 
-    partner = (
-        GeminiPartnerAdapter()
-        if os.environ.get("GEMINI_API_KEY")
-        else OpenAICompatiblePartnerAdapter()
-    )
-    partner_text = partner.respond(query, operator_name=decision.op_names[0])
-
-    print("=== PBI 4-Stage AGI OS + Scientific Partner Demo ===")
-    for line in decision.trace:
-        print(" ", line)
-    print(f"  Selected token : {decision.selected_token}")
-    print(f"  DIEPT Marker   : {decision.linguistic_marker}")
-    print(f"  Partner Output : {partner_text}")
+        print("=== PBI 4-Stage AGI OS + Scientific Partner Demo ===")
+        for line in decision.trace:
+            print(" ", line)
+        print(f"  Selected token : {decision.selected_token}")
+        print(f"  DIEPT Marker   : {decision.linguistic_marker}")
+        print(f"  BG Worker PID  : {decision.background_worker_pid}")
+        if decision.opendc_decision is not None:
+            print(f"  OpenDC Action  : {decision.opendc_decision.action} -> {decision.opendc_decision.target_layer}")
+        print(f"  Phi_comp Strict: {decision.consilience_report.u_strict:.4f} (certified={decision.consilience_report.phi_comp_certified})")
+        print(f"  Partner Output : {partner_text}")
+    finally:
+        agi.close()
 
 
 if __name__ == "__main__":

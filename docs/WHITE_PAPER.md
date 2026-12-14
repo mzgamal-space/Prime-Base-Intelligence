@@ -1,6 +1,6 @@
 # Prime-Base Intelligence (`pbi`): Sub-Linear Clustered Decoding and Auditable Inference Steering for Open-Weight LLMs
 
-**Practitioner White Paper · Version 1.0**  
+**Practitioner White Paper · Version 1.2**  
 **Author:** Mohamed Gamal Eldin Abdelaziz Noureldin · *Independent Researcher*  
 **ORCID:** [0009-0006-3991-1153](https://orcid.org/0009-0006-3991-1153) · **Contact:** `mz.gamal@gmail.com`  
 **Repository:** [https://github.com/mzgamal-space/Prime-Base-Intelligence](https://github.com/mzgamal-space/Prime-Base-Intelligence)  
@@ -70,10 +70,10 @@ Because $-\ln P_i \to +\infty$ as any single coordinate $P_i \to 0^+$, high flue
 
 ### 2.3 Beyond Decoding: Optional Full-Stack Modules
 
-While the decoding wrapper runs standalone on any HuggingFace model, the `pbi` package also ships three higher-level modules for agentic and edge deployments (documented in full in [`docs/TECHNICAL_PAPER.md`](TECHNICAL_PAPER.md)):
-- **`pbi.knowledge` (Living-Knowledge Branching):** Locks foundational `L0–L3` facts as immutable (`PermissionError` on overwrite) while spawning `L4` child branches with anti-starvation conflict-zone co-routing (`0.2925` emerging share vs. `0.0` `argmin` starvation) and stalemate synthesis (`23,142.4 bits/s`).
-- **`pbi.safety` (`PGSA`, `Hard Sovereignty`, `ConsilienceRouter`):** Keeps sycophancy at `6%` vs. `36%` for RLHF preference optimization in a 3-agent RL benchmark, prevents closed-loop synthetic collapse (`0.8949` vs. `2.02e-5`), and separates symbolic outputs from human agency.
-- **`pbi.neural` (`OO-LLM-NN`, `KAN O(1) LUT`, `AGIOS`):** Compresses compositional layers `170.7x` (`6` vs. `1,024` params, `MSE=0.0`) and distills spline activations into $O(1)$ lookup tables (`26.10x` speedup, `MSE=2.12e-5`).
+While the decoding wrapper runs standalone on any HuggingFace model, the `pbi v1.2` package also ships three higher-level modules for agentic and edge deployments pairable with runtime consilience governance (documented in full in [`docs/TECHNICAL_PAPER.md`](TECHNICAL_PAPER.md)):
+- **`pbi.core.consilience_standard` & `pbi.knowledge` (Living-Knowledge Branching & Strict `L4 -> L3` Graduation):** Starts every new conversation or topic cleanly at `0/11` fulfilled operators (`ConversationConsilienceSession`), enforces non-compensatory turn coverage $C_t(\omega)$, and locks foundational `L0–L3` facts as immutable (`PermissionError` on overwrite) while spawning `L4` child branches with anti-starvation conflict-zone co-routing (`0.2925` emerging share vs. `0.0` `argmin` starvation) and stalemate synthesis (`23,142.4 bits/s`). Promoting an `L4` topic into an immutable `L3_CROSS_DOMAIN` anchor succeeds *only* when all `11/11` question operators are fulfilled, $\Phi_{\mathrm{comp}}$ holds ($\chi = 0$), `L4 CAKI > L3 CAKI`, `def_omega <= 0.10`, and `human_signoff_present=True`.
+- **`pbi.safety` (`PGSA`, `Hard Sovereignty`, Separate-Process `OpenGI` Live LLM Judge):** Keeps sycophancy at `6%` vs. `36%` for RLHF preference optimization in a 3-agent RL benchmark, prevents closed-loop synthetic collapse (`0.8949` vs. `2.02e-5`), enforces symbolic-vs-human agency boundaries, and runs `ConsilienceLLMJudge` (`Qwen/Qwen2.5-0.5B` or API JSON) inside a separate spawned OS worker process (`BackgroundConsilienceExecutor`) to audit sequence order (`P_O`), factual grounding (`P_K`), and logical contradiction (`chi_contra`).
+- **`pbi.neural` (`OO-LLM-NN`, `KAN O(1) LUT`, Dynamic 4-Stage `AGIOS`):** Compresses compositional layers `170.7x` (`6` vs. `1,024` params, `MSE=0.0`), distills spline activations into $O(1)$ lookup tables (`26.10x` speedup, `MSE=2.12e-5`), and executes the dynamic 4-stage `AGIOS` division of labor (`1. OpenCI Collect -> [2. OpenDI Calculate || 3. Separate-Process OpenGI Check & Compare] -> 4. OpenDC Decide When & How to Update`). In live separate-process `Qwen/Qwen2.5-0.5B` validation (`main_pid=11892`, `worker_pid=17980`), `AGIOS` quarantines contradictions (`U_strict: 0.9741 -> 0.0000`, `CAKI: 0.1526 -> 0.0598`) and verbatim loops (`P_O=0.1491`), recovers on corrective turns (`U_strict=0.9691`), and graduates an `11/11` `L4` topic cleanly above an `0.78` `L3` baseline (`CAKI = 0.8207 > 0.78`).
 
 ---
 
@@ -112,9 +112,10 @@ Reproduced directly in [`notebooks/PBI_Colab_GPU_Scaling_Benchmark.ipynb`](../no
 ### 3.3 Reproduce Every Number Locally
 
 ```bash
-pytest tests -v                                              # 27/27 unit & integration tests
+pytest tests -v                                              # 34/34 unit & integration tests
 python benchmarks/benchmark_v100k_k32.py                     # 10-gate V=100,000, K=32 proof
 python benchmarks/benchmark_live_llm_clustered_lmhead.py     # Live CPU gpt2 & Qwen2.5-0.5B benchmark
+python benchmarks/validate_core_consilience_and_l4_promotion.py  # Live Qwen2.5-0.5B BG OpenGI + L4->L3 proof
 python benchmarks/compare_current_models.py                  # GPT-2 K-sweep (K=4..128)
 python benchmarks/run_all_benchmarks.py                      # 5 deterministic subsystem ablations
 ```

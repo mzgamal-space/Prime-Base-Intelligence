@@ -21,12 +21,20 @@ Implements:
 
 from __future__ import annotations
 
+import threading
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Callable, Dict, List, Optional, Tuple
 
+import numpy as np
+
+from pbi.core.consilience_standard import (
+    CANONICAL_OP_NAMES,
+    ConversationConsilienceSession,
+    PromotionReadiness,
+)
 from pbi.core.primes import PrimeVector
-from pbi.knowledge.mce import KnowledgeLayer
+from pbi.knowledge.mce import KnowledgeLayer, MCEObject, MCESearchEngine
 
 
 class BranchStatus(str, Enum):
@@ -91,6 +99,18 @@ class TheoremDResult:
     reason: str
 
 
+@dataclass(frozen=True)
+class PromotionDecision:
+    approved: bool
+    branch_id: str
+    from_layer: KnowledgeLayer
+    to_layer: KnowledgeLayer
+    readiness: PromotionReadiness
+    superseded_l3_id: Optional[str] = None
+    crystallized_mce_id: Optional[str] = None
+    reason: str = ""
+
+
 def compute_branch_maturity(
     caki_b: float,
     caki_canonical: Optional[float],
@@ -124,6 +144,8 @@ class LivingKnowledgePool:
         n_stalemate: int = 500,
         delta_M: float = 0.05,
         k_min: float = 1e-3,
+        l3_caki_floor: float = 0.75,
+        mce_engine: Optional[MCESearchEngine] = None,
     ) -> None:
         self.threshold_branch = float(threshold_branch)
         self.delta_coexist = float(delta_coexist)
@@ -132,7 +154,11 @@ class LivingKnowledgePool:
         self.n_stalemate = int(n_stalemate)
         self.delta_M = float(delta_M)
         self.k_min = float(k_min)
+        self.l3_caki_floor = float(l3_caki_floor)
+        self.mce_engine = mce_engine
         self.branches: Dict[str, KnowledgeBranch] = {}
+        self.topic_sessions: Dict[str, ConversationConsilienceSession] = {}
+        self._lock = threading.RLock()
 
     def register_canonical(self, branch: KnowledgeBranch) -> None:
         if branch.branch_id in self.branches:
@@ -273,26 +299,194 @@ class LivingKnowledgePool:
             and (b.c_inf < c.c_inf)
         )
 
-    def promote_branch(self, branch_id: str, target_layer: Optional[KnowledgeLayer] = None) -> bool:
+    def get_or_create_topic_session(self, branch_id: str) -> ConversationConsilienceSession:
+        """
+        Return the stateful Consilience session bound to branch_id.
+        Every topic session starts strictly at 0/11 operators fulfilled (zero static fallback).
+        """
+        with self._lock:
+            if branch_id not in self.branches:
+                raise KeyError(f"Unknown branch '{branch_id}'.")
+            if branch_id not in self.topic_sessions:
+                self.topic_sessions[branch_id] = ConversationConsilienceSession(topic_id=branch_id)
+            return self.topic_sessions[branch_id]
+
+    def register_topic_delegation(
+        self,
+        branch_id: str,
+        operator_name: str,
+        owning_partner: str,
+        coverage_score: float = 1.0,
+        note: str = "",
+    ) -> None:
+        """Register an explicit topic-specific delegation certificate for an out-of-scope Q_omega."""
+        with self._lock:
+            sess = self.get_or_create_topic_session(branch_id)
+            sess.register_delegation(
+                operator_name=operator_name,
+                owning_partner=owning_partner,
+                coverage_score=coverage_score,
+                note=note,
+            )
+
+    def get_l3_reference_branch(
+        self,
+        domain: str,
+        exclude_branch_id: Optional[str] = None,
+    ) -> Optional[KnowledgeBranch]:
+        """Return highest-CAKI active/canonical L3_CROSS_DOMAIN anchor in domain, if any."""
+        with self._lock:
+            cands = [
+                b
+                for b in self.branches.values()
+                if b.domain == domain
+                and b.layer == KnowledgeLayer.L3_CROSS_DOMAIN
+                and b.status != BranchStatus.ARCHIVED
+                and b.branch_id != exclude_branch_id
+            ]
+            if not cands:
+                return None
+            return max(cands, key=lambda b: b.caki)
+
+    def update_l4_branch_from_session(self, branch_id: str, session: Optional[ConversationConsilienceSession] = None) -> KnowledgeBranch:
+        """Synchronize an L4 branch's CAKI, def_omega, and contradiction state from its live session."""
+        with self._lock:
+            b = self.branches[branch_id]
+            sess = session or self.get_or_create_topic_session(branch_id)
+            ev = sess.evaluate(scope="full_11_operators")
+            # Keep L4 CAKI bounded in [0, 1) and driven directly by live contractive CAKI ODE
+            b.caki = float(min(0.999, max(0.0, ev.conversation_caki)))
+            b.def_omega = float(max(0.0, 0.02 + 0.12 * (1.0 - ev.mean_coverage) + 0.25 * ev.chi_contra))
+            b.c_inf = float(max(0.01, b.prime_vector.to_array().size and b.c_inf))
+            if sess.turns:
+                last_t = sess.turns[-1]
+                arr = b.prime_vector.to_array()
+                arr[0] = float(np.clip(0.5 * arr[0] + 0.5 * last_t.order_score, 0.05, 0.995))
+                arr[2] = float(np.clip(0.5 * arr[2] + 0.5 * last_t.knowledge_score, 0.05, 0.995))
+                b.prime_vector = PrimeVector.from_array(arr)
+            return b
+
+    def evaluate_l4_to_l3_promotion(
+        self,
+        branch_id: str,
+        human_signoff_present: bool = False,
+    ) -> PromotionDecision:
+        """
+        Strict Consilience Standard gate for promoting L4 -> L3:
+          1. All 11/11 Question Operators Q_omega fulfilled (>= tau_cov=0.85) with zero auto-fallback
+          2. Phi_comp certified (chi_contra == 0, c_friction <= eps_mercy=0.025, Order & Knowledge >= 0.70)
+          3. L4.caki > existing_L3.caki strictly (or > l3_caki_floor=0.75 if no L3 anchor in domain)
+          4. Structural defect def_omega <= 0.10
+          5. Hard Sovereignty Partition human_signoff_present == True
+        """
+        with self._lock:
+            b = self.branches[branch_id]
+            sess = self.get_or_create_topic_session(branch_id)
+            ref_l3 = self.get_l3_reference_branch(b.domain, exclude_branch_id=branch_id)
+            req_l3_caki = ref_l3.caki if ref_l3 is not None else None
+            readiness = sess.check_l4_promotion_readiness(
+                l3_reference_caki=req_l3_caki,
+                l3_caki_floor=self.l3_caki_floor,
+                branch_caki=b.caki,
+                branch_def_omega=b.def_omega,
+                human_signoff_present=human_signoff_present,
+            )
+            reason = (
+                "All 11/11 operators fulfilled, Phi_comp certified, L4 CAKI > L3 CAKI, and human Ê sign-off verified."
+                if readiness.ready
+                else "Promotion blocked: " + " | ".join(readiness.blockers)
+            )
+            return PromotionDecision(
+                approved=readiness.ready,
+                branch_id=branch_id,
+                from_layer=b.layer,
+                to_layer=KnowledgeLayer.L3_CROSS_DOMAIN,
+                readiness=readiness,
+                superseded_l3_id=ref_l3.branch_id if ref_l3 is not None else None,
+                crystallized_mce_id=None,
+                reason=reason,
+            )
+
+    def promote_branch(
+        self,
+        branch_id: str,
+        target_layer: Optional[KnowledgeLayer] = None,
+        human_signoff_present: bool = False,
+        mce_coord: Optional[np.ndarray] = None,
+    ) -> bool:
         """
         L4 -> L3 -> L2 upward propagation protocol & canonical promotion.
+        Promoting from L4_USER_BRANCH to L3_CROSS_DOMAIN (or any anchor <= L3) strictly
+        requires 11/11 Consilience Standard closure, L4 CAKI > L3 CAKI, and human sign-off.
         """
-        b = self.branches[branch_id]
-        canon = self.get_canonical_for_domain(b.domain)
-        if target_layer is not None and target_layer < b.layer:
-            # Upward layer propagation requires cross-domain CAKI >= 0.72 and low Def
-            if b.caki >= 0.72 and b.def_omega <= 0.10:
-                b.layer = target_layer
-        if canon is None:
-            if b.caki >= 0.72:
+        with self._lock:
+            b = self.branches[branch_id]
+            if b.layer == KnowledgeLayer.L4_USER_BRANCH and (
+                target_layer is None or target_layer <= KnowledgeLayer.L3_CROSS_DOMAIN
+            ):
+                dec = self.evaluate_l4_to_l3_promotion(branch_id, human_signoff_present=human_signoff_present)
+                if not dec.approved:
+                    return False
+
+                if dec.superseded_l3_id is not None and dec.superseded_l3_id in self.branches:
+                    self.branches[dec.superseded_l3_id].status = BranchStatus.ARCHIVED
+
+                b.layer = target_layer if target_layer is not None else KnowledgeLayer.L3_CROSS_DOMAIN
+                b.status = BranchStatus.CANONICAL
+
+                # Crystallize promoted L3 node into immutable MCEObject when MCESearchEngine is attached
+                if self.mce_engine is not None:
+                    mce_id = f"l3_{b.branch_id}"
+                    coord = (
+                        np.asarray(mce_coord, dtype=np.float64)
+                        if mce_coord is not None
+                        else b.prime_vector.to_array()
+                    )
+                    sess = self.topic_sessions.get(branch_id)
+                    summary_txt = b.summary or (
+                        f"Promoted L3 anchor for domain '{b.domain}' ({b.branch_id}); "
+                        f"fulfilled {len(CANONICAL_OP_NAMES)}/11 Q_omega, CAKI={b.caki:.4f}."
+                    )
+                    if sess is not None and sess.turns:
+                        summary_txt += " Anchors: " + " | ".join(t.response_text[:80] for t in sess.turns[-3:])
+                    obj = MCEObject(
+                        mce_id=mce_id,
+                        layer=b.layer,
+                        domain=b.domain,
+                        coord=coord,
+                        mass=max(1.0, float(dec.readiness.fulfilled_count)),
+                        complexity=float(len(CANONICAL_OP_NAMES)),
+                        prime_vector=b.prime_vector,
+                        def_omega=b.def_omega,
+                        caki=b.caki,
+                        verified_external=True,
+                        content=summary_txt,
+                        metadata={
+                            "promoted_from_layer": "L4_USER_BRANCH",
+                            "superseded_l3_id": dec.superseded_l3_id,
+                            "u_strict": dec.readiness.u_strict,
+                        },
+                    )
+                    self.mce_engine.register(obj)
+                    if mce_id not in b.mce_ids:
+                        b.mce_ids.append(mce_id)
+                return True
+
+            # Standard non-L4 canonical / Theorem D L2 promotion
+            canon = self.get_canonical_for_domain(b.domain)
+            if target_layer is not None and target_layer < b.layer:
+                if b.caki >= 0.72 and b.def_omega <= 0.10:
+                    b.layer = target_layer
+            if canon is None:
+                if b.caki >= 0.72:
+                    b.status = BranchStatus.CANONICAL
+                    return True
+                return False
+            if self.check_phase_transition(branch_id, canon.branch_id):
+                canon.status = BranchStatus.ARCHIVED
                 b.status = BranchStatus.CANONICAL
                 return True
             return False
-        if self.check_phase_transition(branch_id, canon.branch_id):
-            canon.status = BranchStatus.ARCHIVED
-            b.status = BranchStatus.CANONICAL
-            return True
-        return False
 
     def attempt_theorem_d_synthesis(
         self,
@@ -404,7 +598,3 @@ class LivingKnowledgePool:
         w_sum = sum(weights)
         total = sum(w * t for w, t in zip(weights, terms)) / max(w_sum, 1e-12)
         return float(min(total, 1.0 - self.k_min - 1e-9))
-
-
-# Needed for default synthesis array math
-import numpy as np  # noqa: E402

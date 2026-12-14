@@ -17,7 +17,7 @@
 
 ## 1. Pipeline Overview
 
-`pbi v1.0` wraps unmodified autoregressive LLMs in a deterministic, sub-linear four-stage inference pipeline ordered strictly over the five canonical attributes `[O=0, J=1, K=2, M=3, P=4]` (*Order, Justice, Knowledge, Mercy, Power*):
+`pbi v1.2` wraps unmodified autoregressive LLMs in a deterministic, sub-linear four-stage inference pipeline ordered strictly over the five canonical attributes `[O=0, J=1, K=2, M=3, P=4]` (*Order, Justice, Knowledge, Mercy, Power*), paired with runtime `ConsilienceStandard` evaluation and separate-process `AGIOS` governance (`OpenCI Collect -> [OpenDI Calculate || BG OpenGI Check/Compare] -> OpenDC Decide`):
 
 ![PBI Sub-Linear Inference Pipeline](figures/pbi_pipeline_architecture.png)
 
@@ -34,7 +34,8 @@
 
 | Benchmark / Hardware | Key Observed Metrics |
 | :--- | :--- |
-| **`pytest tests -v`** | **`27/27 PASSED`** (core invariants, `ClusteredLMHeadQCA`, `P-19/P-20/Theorem D`, `PGSA`, `OO-LLM-NN`, `KAN LUT`, `AGIOS`) |
+| **`pytest tests -v`** | **`34/34 PASSED`** (core invariants, `ConsilienceStandard` & `L4 -> L3`, separate-process `Qwen2.5-0.5B` `OpenGI`, `ClusteredLMHeadQCA`, `P-19/P-20/Theorem D`, `PGSA`, `OO-LLM-NN`, `KAN LUT`, `AGIOS`) |
+| **Live Separate-Process `OpenGI` & `L4 -> L3` Graduation (`Qwen/Qwen2.5-0.5B`)** | Separate OS worker (`main_pid=11892`, `worker_pid=17980`, `strict_live_judge=True`): `110/110` positive Blind-Man KKT excess pairs; coherent `U_strict=0.9741` vs. contradiction quarantine (`0.0000`, `chi=0.90`, `CAKI: 0.1526 -> 0.0598`), correction recovery (`0.9691`), and loop disorder rejection (`P_O=0.1491`); strict `11/11` `L4 -> L3` promotion (`0.1526 -> 0.8207 > 0.78`) crystallizing an immutable `L3` anchor |
 | **`V=100,000, K=32, d=2,048` 10-Gate Proof** | **`10/10` Gates PASSED**: `100.00%` clean & boundary Top-1, `99.946%` combined pruning (`53.9` tok), **`6.87x`** minimum speedup vs. dense baselines (**`37.80x`** vs. dense actualizer), `0.00%` unsafe acceptance, `0/300` collapsed false passes |
 | **Live CPU `gpt2` (`124M`, `V=50,257`, `K=32`)** | **`95.8%` Top-1 / `100.0%` Top-5** recall (`adaptive`), `1.97x–3.04x` LM-head speedup, `52.71–53.90 ms` KV step (vs. `65.28 ms` Greedy), `0.0000` repetition, `0.0%` unsafe (`65.0%` Top-1 / `92.5%` Top-5 safe recovery) |
 | **Live CPU `Qwen/Qwen2.5-0.5B` (`V=151,936`, `K=32`)** | **`90.8%` Top-1 / `100.0%` Top-5** recall (`adaptive`), `2.33x–6.69x` LM-head speedup, `99.97%` combined pruning (`42.8–43.6` tok), `0.0000` repetition, `0.0%` unsafe (`37.5%` Top-1 / `70.0%` Top-5 safe recovery) |

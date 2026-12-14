@@ -10,8 +10,8 @@ authors:
 repository-code: "https://github.com/mzgamal-space/Prime-Base-Intelligence"
 url: "https://github.com/mzgamal-space/Prime-Base-Intelligence"
 license: MIT
-version: "1.0.0"
-date-released: "2026-12-13"
+version: "1.2.0"
+date-released: "2026-12-14"
 preferred-citation:
   type: article
   title: "Prime-Base Intelligence: Sub-Linear Clustered LM-Head Decoding and Non-Compensatory Log-Barrier Inference Steering for Large Language Models"

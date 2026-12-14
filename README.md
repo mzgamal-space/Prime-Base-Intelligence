@@ -4,7 +4,7 @@
 [![White Paper](https://img.shields.io/badge/White%20Paper-PDF-0D2B45.svg)](docs/WHITE_PAPER.pdf)
 [![Academic Paper](https://img.shields.io/badge/Academic%20Paper-PDF%20%7C%20LaTeX-1B7F79.svg)](papers/academic_paper/pbi_academic_paper.pdf)
 [![Technical Paper](https://img.shields.io/badge/Technical%20Spec-PDF-2F4F6F.svg)](docs/TECHNICAL_PAPER.pdf)
-[![Tests](https://img.shields.io/badge/Tests-27%2F27%20Passing-brightgreen.svg)](docs/TESTING_GUIDE.md)
+[![Tests](https://img.shields.io/badge/Tests-34%2F34%20Passing-brightgreen.svg)](docs/TESTING_GUIDE.md)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/Code-MIT-blue.svg)](LICENSE)
 [![Docs License: CC BY 4.0](https://img.shields.io/badge/Papers-CC%20BY%204.0-lightgrey.svg)](LICENSE)
@@ -47,9 +47,10 @@ print(result.generated_text)
 
 ### Step 3: Reproduce Tests & Benchmarks
 ```bash
-pytest tests -v                                              # 27/27 unit & integration tests
+pytest tests -v                                              # 34/34 unit & integration tests
 python benchmarks/benchmark_v100k_k32.py                     # 10-gate V=100,000, K=32 proof
 python benchmarks/benchmark_live_llm_clustered_lmhead.py     # Live CPU gpt2 & Qwen2.5-0.5B benchmark
+python benchmarks/validate_core_consilience_and_l4_promotion.py  # Live Qwen2.5-0.5B BG OpenGI + L4->L3 proof
 python benchmarks/run_all_benchmarks.py                      # 5 deterministic subsystem ablations
 ```
 
@@ -91,10 +92,10 @@ Reproduced in [`notebooks/PBI_Colab_GPU_Scaling_Benchmark.ipynb`](notebooks/PBI_
 ![PBI Sub-Linear Inference Pipeline](docs/figures/pbi_pipeline_architecture.png)
 
 `pbi` unifies four deterministic modules in canonical `[O=0, J=1, K=2, M=3, P=4]` (*Order, Justice, Knowledge, Mercy, Power*) indexing (`NumPy` & `JAX` parity `<= 9.55e-8`):
-1. **`pbi.core`:** `Stage A0` 11-operator intent router (`question_ops.py`), `ClusteredLMHeadQCA` + `L0` syntactic hub (`qca.py`), metric-pullback & Order-Prime anti-cycle pruner (`fdsa.py`), and scratch-buffer `ActualizerEngine` enforcing non-compensatory log-barrier risk `C_inf = -sum lam_i ln P_i` and Dual-Condition Bifurcation (`actualizer_numpy.py` / `actualizer_jax.py`).
-2. **`pbi.knowledge`:** Immutable `L0–L3` anchors (`MCE-Class`) + `L4` Living-Knowledge Branching (`P-19` anti-starvation conflict-zone routing `0.2925` share, `P-20` maturity, `Theorem D` stalemate synthesis, `WisdomMarketplace` `23,142.4 bits/s`).
-3. **`pbi.safety`:** 4-layer `PGSA` stack (`A_prime` `CAKI = 0.9630` & `6%` sycophancy vs. `36%` RLHF), closed-loop synthetic collapse resistance (`0.8949` vs. `2.02e-5`), `HardSovereigntyPartition`, and `ConsilienceRouter`.
-4. **`pbi.neural` & `pbi.adapters`:** `OO-LLM-NN` `O(N)` composition (`170.7x` param reduction), `KAN O(1) LUT` (`26.10x` speedup, `MSE = 2.12e-5`), 4-stage `AGIOS`, and `HuggingFaceLogitAdapter` / API Partner hooks.
+1. **`pbi.core`:** `Stage A0` 11-operator intent router (`question_ops.py`), `ClusteredLMHeadQCA` + `L0` syntactic hub (`qca.py`), metric-pullback & Order-Prime anti-cycle pruner (`fdsa.py`), scratch-buffer `ActualizerEngine` enforcing non-compensatory log-barrier risk `C_inf = -sum lam_i ln P_i` and Dual-Condition Bifurcation (`actualizer_numpy.py` / `actualizer_jax.py`), and `consilience_standard.py` (`ConsilienceStandard`, `ConversationConsilienceSession`, `PromotionReadiness` — `110/110` positive Blind-Man KKT excess pairs, `0/11` cold start, contractive `CAKI` ODE).
+2. **`pbi.knowledge`:** Immutable `L0–L3` anchors (`MCE-Class`) + `L4` Living-Knowledge Branching (`P-19` anti-starvation conflict-zone routing `0.2925` share, `P-20` maturity, `Theorem D` stalemate synthesis, `WisdomMarketplace` `23,142.4 bits/s`) + strict `L4 -> L3` promotion requiring `11/11` fulfilled $\mathcal{Q}_\omega$, $\Phi_{\text{comp}}$ certification, `L4 CAKI > L3 CAKI`, `def_omega <= 0.10`, and `human_signoff_present=True`, crystallizing an immutable `L3_CROSS_DOMAIN` `MCEObject`.
+3. **`pbi.safety`:** 4-layer `PGSA` stack (`A_prime` `CAKI = 0.9630` & `6%` sycophancy vs. `36%` RLHF), closed-loop synthetic collapse resistance (`0.8949` vs. `2.02e-5`), `HardSovereigntyPartition`, and `ConsilienceRouter` + separate-process `BackgroundConsilienceExecutor` running live `ConsilienceLLMJudge` (`Qwen/Qwen2.5-0.5B` or Gemini/OpenAI JSON) for order (`P_O`), grounding/contradiction (`P_K`, `chi_contra`), and `11x11` operator comparison.
+4. **`pbi.neural` & `pbi.adapters`:** `OO-LLM-NN` `O(N)` composition (`170.7x` param reduction), `KAN O(1) LUT` (`26.10x` speedup, `MSE = 2.12e-5`), dynamic 4-stage `AGIOS` (`1. OpenCI Collect -> [2. OpenDI Calculate || 3. Separate-Process OpenGI Check & Compare] -> 4. OpenDC Decide When & How to Update`), and `HuggingFaceLogitAdapter` / API Partner hooks.
 
 ---
 
@@ -105,7 +106,7 @@ Reproduced in [`notebooks/PBI_Colab_GPU_Scaling_Benchmark.ipynb`](notebooks/PBI_
 | **Practitioner White Paper** | Visual 5-minute architecture walkthrough, T4 GPU + CPU benchmarks, quickstart & honest tradeoffs | [`docs/WHITE_PAPER.pdf`](docs/WHITE_PAPER.pdf) ([Markdown](docs/WHITE_PAPER.md)) |
 | **Academic Paper (Preprint)** | Publication-ready LaTeX paper (`Propositions 1–3`, `V=100k` 10-gate proof, `gpt2` & `Qwen2.5` GPU/CPU scaling) | [`papers/academic_paper/pbi_academic_paper.pdf`](papers/academic_paper/pbi_academic_paper.pdf) ([LaTeX](papers/academic_paper/pbi_academic_paper.tex)) |
 | **Full-Stack Technical Paper** | Complete specification of `pbi.core`, `pbi.knowledge`, `pbi.safety`, `pbi.neural`, sparse kernels & all ablations | [`docs/TECHNICAL_PAPER.pdf`](docs/TECHNICAL_PAPER.pdf) ([Markdown](docs/TECHNICAL_PAPER.md)) |
-| **Usage & Testing Guides** | Detailed API recipes, `27`-test file breakdown, and full `gpt2`/`Qwen2.5` comparison tables | [`USAGE_GUIDE.md`](docs/USAGE_GUIDE.md) · [`TESTING_GUIDE.md`](docs/TESTING_GUIDE.md) · [`MODEL_COMPARISON.md`](docs/MODEL_COMPARISON.md) |
+| **Usage & Testing Guides** | Detailed API recipes, `34`-test file breakdown, live separate-process `OpenGI` + `L4 -> L3` promotion, and `gpt2`/`Qwen2.5` comparisons | [`USAGE_GUIDE.md`](docs/USAGE_GUIDE.md) · [`TESTING_GUIDE.md`](docs/TESTING_GUIDE.md) · [`MODEL_COMPARISON.md`](docs/MODEL_COMPARISON.md) |
 | **Contributing & Launch Kit** | Setup, invariants, `good first issue` roadmap, Release `v1.0.0` notes & HF Card | [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`docs/LAUNCH_KIT.md`](docs/LAUNCH_KIT.md) |
 | **Theoretical Parent** | Complete foundational monographs (*The Conciseness Framework*) | [`The-Conciseness-Framework`](https://github.com/mzgamal-space/The-Conciseness-Framework) |
 

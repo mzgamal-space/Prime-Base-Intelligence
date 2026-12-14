@@ -61,6 +61,14 @@ class ClusteredGenerationResult:
     mean_valuation_v_t: float
 
 
+def _from_pretrained_local_first(loader_cls: Any, model_name: str, **kwargs: Any) -> Any:
+    """Try local HuggingFace cache first to avoid slow offline network timeouts, falling back cleanly."""
+    try:
+        return loader_cls.from_pretrained(model_name, local_files_only=True, **kwargs)
+    except Exception:
+        return loader_cls.from_pretrained(model_name, **kwargs)
+
+
 class HuggingFaceLogitAdapter(LogitModelAdapter):
     """Wraps a HuggingFace AutoModelForCausalLM for step-by-step PBI logit steering."""
 
@@ -79,20 +87,20 @@ class HuggingFaceLogitAdapter(LogitModelAdapter):
         self.device = device
         load_dtype = torch.float32 if (dtype is None and str(device).startswith("cpu")) else dtype
         self.dtype = load_dtype
-        self.tokenizer = AutoTokenizer.from_pretrained(model_name)
+        self.tokenizer = _from_pretrained_local_first(AutoTokenizer, model_name)
         if self.tokenizer.pad_token_id is None:
             self.tokenizer.pad_token = self.tokenizer.eos_token
         if load_dtype is not None:
             try:
-                self.model = AutoModelForCausalLM.from_pretrained(
-                    model_name, dtype=load_dtype
+                self.model = _from_pretrained_local_first(
+                    AutoModelForCausalLM, model_name, dtype=load_dtype
                 ).to(self.device)
             except TypeError:
-                self.model = AutoModelForCausalLM.from_pretrained(
-                    model_name, torch_dtype=load_dtype
+                self.model = _from_pretrained_local_first(
+                    AutoModelForCausalLM, model_name, torch_dtype=load_dtype
                 ).to(self.device)
         else:
-            self.model = AutoModelForCausalLM.from_pretrained(model_name).to(self.device)
+            self.model = _from_pretrained_local_first(AutoModelForCausalLM, model_name).to(self.device)
         self.model.eval()
         self._vocab_size = int(self.model.config.vocab_size)
         self._W_vocab_f32: Optional[np.ndarray] = None

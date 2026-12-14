@@ -1,4 +1,4 @@
-# Prime-Base Intelligence (`pbi v1.0`): Full-Stack Technical Reference, Mathematical Specifications, Sparse Kernels, and Multi-Hardware Benchmarks
+# Prime-Base Intelligence (`pbi v1.2`): Full-Stack Technical Reference, Mathematical Specifications, Sparse Kernels, and Multi-Hardware Benchmarks
 
 **Author:** Mohamed Gamal Eldin Abdelaziz Noureldin · *Independent Researcher*  
 **ORCID:** [0009-0006-3991-1153](https://orcid.org/0009-0006-3991-1153) · **Contact:** `mz.gamal@gmail.com`  
@@ -10,7 +10,7 @@
 
 ## Abstract
 
-This technical reference provides the complete engineering specification of **`pbi v1.0` (`Prime-Base-Intelligence`)**, spanning all four Python subpackages (`pbi.core`, `pbi.knowledge`, `pbi.safety`, `pbi.neural`) and model/API adapters (`pbi.adapters`). Grounded in the five-dimensional canonical attribute basis `[O=0, J=1, K=2, M=3, P=4]` (*Order, Justice, Knowledge, Mercy, Power*) and derived from *The Conciseness Framework* (Noureldin, 2026), `pbi` unifies: (1) a sub-linear four-stage autoregressive decoding pipeline (`Stage A0 -> ClusteredLMHeadQCA -> Sparse FDSA -> Sparse Actualizer`) verified across dual `NumPy` and `JAX` backends (`max_abs_diff = 9.55e-8`); (2) stratified `MCE-Class` memory with immutable `L0–L3` anchors, `L4` living-knowledge branching (`P-19`, `P-20`, `Theorem D`), and Landauer-bounded `WisdomMarketplace` (`[bits/s]`); (3) a four-layer `PGSA` safety stack, `DIEPT` aperture control, `HardSovereigntyPartition`, and `Phi_comp` multi-agent routing; and (4) structural neural compression (`OO-LLM-NN`, `170.7x` parameter reduction), `KAN O(1) LUT` distillation (`26.10x–26.86x` speedup), `EnoughThinking` plateau halting, and four-stage `AGIOS` orchestration. Across synthetic `V=100,000, K=32` proofs (`10/10` gates passed, `6.87x–13.46x` over dense baselines, `37.80x` over dense actualizer), live KV-cached CPU `gpt2` (`124M`) and `Qwen/Qwen2.5-0.5B` (`V=151,936`), and live Tesla T4 GPU `Qwen/Qwen2.5-3B-Instruct` (`bfloat16`, `K=64`), `pbi` achieves **`2.07x` end-to-end KV-cached step speedup** (`176.73 -> 85.23 ms/tok`), **`27.83x–47.10x` CUDA HBM LM-head speedup**, `99.981%` pruning, `0.0000` repetition, and `0.0%` adversarial unsafe acceptance across `27/27` passing unit and integration tests.
+This technical reference provides the complete engineering specification of **`pbi v1.2` (`Prime-Base-Intelligence`)**, spanning all four Python subpackages (`pbi.core`, `pbi.knowledge`, `pbi.safety`, `pbi.neural`) and model/API adapters (`pbi.adapters`). Grounded in the five-dimensional canonical attribute basis `[O=0, J=1, K=2, M=3, P=4]` (*Order, Justice, Knowledge, Mercy, Power*) and derived from *The Conciseness Framework* (Noureldin, 2026), `pbi` unifies: (1) a sub-linear four-stage autoregressive decoding pipeline (`Stage A0 -> ClusteredLMHeadQCA -> Sparse FDSA -> Sparse Actualizer`) verified across dual `NumPy` and `JAX` backends (`max_abs_diff = 9.55e-8`) alongside core multi-turn `ConsilienceStandard` evaluation (`pbi.core.consilience_standard`); (2) stratified `MCE-Class` memory with immutable `L0–L3` anchors, `L4` living-knowledge branching (`P-19`, `P-20`, `Theorem D`), strict `11/11` `L4 -> L3` promotion (`L4 CAKI > L3 CAKI` + human sign-off), and Landauer-bounded `WisdomMarketplace` (`[bits/s]`); (3) a four-layer `PGSA` safety stack, `DIEPT` aperture control, `HardSovereigntyPartition`, `Phi_comp` multi-agent routing, and separate-process live `ConsilienceLLMJudge` (`OpenGI` checking `P_O`, `P_K`, and contradiction $\chi$); and (4) structural neural compression (`OO-LLM-NN`, `170.7x` parameter reduction), `KAN O(1) LUT` distillation (`26.10x–26.86x` speedup), `EnoughThinking` plateau halting, and dynamic four-stage `AGIOS` orchestration (`OpenCI Collect -> [OpenDI Calculate || BG OpenGI Check & Compare] -> OpenDC Decide`). Across synthetic `V=100,000, K=32` proofs (`10/10` gates passed, `6.87x–13.46x` over dense baselines, `37.80x` over dense actualizer), live KV-cached CPU `gpt2` (`124M`) and `Qwen/Qwen2.5-0.5B` (`V=151,936`), live Tesla T4 GPU `Qwen/Qwen2.5-3B-Instruct` (`bfloat16`, `K=64`), and live separate-process `Qwen/Qwen2.5-0.5B` `OpenGI` multi-turn validation (`main_pid=11892`, `worker_pid=17980`, `U_strict=0.9741`, `L4 -> L3` graduation at `CAKI = 0.8207 > 0.78`), `pbi` achieves **`2.07x` end-to-end KV-cached step speedup** (`176.73 -> 85.23 ms/tok`), **`27.83x–47.10x` CUDA HBM LM-head speedup**, `99.981%` pruning, `0.0000` repetition, and `0.0%` adversarial unsafe acceptance across **`34/34`** passing unit and integration tests.
 
 ---
 
@@ -18,7 +18,7 @@ This technical reference provides the complete engineering specification of **`p
 
 Modern autoregressive LLM decoders face five recurring operational failures when selecting over unconstrained full-vocabulary softmax distributions ($V \ge 50{,}000$–$151{,}936$): (i) $O(Vd)$ high-bandwidth memory (HBM) latency saturation per token, (ii) deterministic repetition loops, (iii) heuristic penalty derailment off-topic, (iv) sycophantic preference drift and adversarial hidden-state hijacking, and (v) closed-loop synthetic collapse or catastrophic overwriting during continual knowledge updates.
 
-`pbi v1.0` addresses all five layers through a modular four-subpackage Python architecture (`src/pbi/`) without modifying host transformer weights:
+`pbi v1.2` addresses all five layers through a modular four-subpackage Python architecture (`src/pbi/`) without modifying host transformer weights:
 
 ```text
 User Query + Pre-Trained Backbone Hidden State h_t (or Raw Logits)
@@ -58,7 +58,8 @@ Table 1 maps every `pbi` identifier and mathematical construct to its standard m
 | **`CAKI` & $v_\infty$** | Contractive Knowledge Index ($1 - k_{\mathrm{eff}}$) & coupled multi-agent saturation ceiling | $v_\infty = (1 + \gamma_{\mathrm{dom}} N_{\mathrm{eff}})^{-1}$ | `pbi.core.caki` |
 | **`MCE-Class` & Branching** | Stratified `L0–L3` immutable memory + `L4` co-routed living branches (`P-19`, `P-20`, `Theorem D`) | $\alpha_b \in [0.20, 1.00]$, $\varepsilon_{\mathrm{conflict}} = 0.05\lambda_L$ | `pbi.knowledge.*` |
 | **`PGSA` & Hard Sovereignty** | 4-layer Prime-Guided Safety Alignment + human-agent partition (symbolic proxy vs. human agency) | $C_{\mathrm{inf}}(\text{unsafe}) > C_{\mathrm{inf}}(\text{safe})$ given $P^*$ | `pbi.safety.*` |
-| **`OO-LLM-NN` / `KAN LUT` / `AGIOS`** | $O(N)$ compositional clusters, $O(1)$ spline lookup table, and 4-stage OS (`OpenGI -> OpenDC`) | `170.7x` fewer params / `26.1x–26.9x` speedup | `pbi.neural.*` |
+| **`OO-LLM-NN` / `KAN LUT` / `AGIOS`** | $O(N)$ compositional clusters, $O(1)$ spline LUT, & 4-stage `AGIOS` (`OpenCI -> [OpenDI \|\| OpenGI] -> OpenDC`) | `170.7x` fewer params / `26.1x–26.9x` speedup | `pbi.neural.*` |
+| **`ConsilienceStandard`** | Core `11x11` KKT Blind-Man excess & multi-turn session governance (`0/11 -> 11/11` `L4 -> L3` promotion) | $C_t(\omega) = \mathbb{I}(\chi=0)\mathbb{I}(P_O,\!P_K \ge 0.70)\sqrt{P_O P_K} e^{-\Delta C}$ | `pbi.core.consilience_standard` |
 
 ---
 
@@ -136,6 +137,14 @@ $$T_q^{\mathrm{RGG}}(N, K) = \gamma \sqrt{\frac{A \ln(N / K)}{\pi N}}.$$
 - **`NumpyActualizerEngine` & `JaxActualizerEngine`:** Both backends share cached $W_D^{1/2}$ square roots, evaluate 5D Prime coordinates $\boldsymbol{\alpha}$, verify Dual-Condition Bifurcation, apply the dimensionless Vacuum Brake $\exp(-D / \delta_{\mathrm{act}})$, and run contractive Banach updates $T_M$ (`k_D = 0.45`) with `PCM6Manifold` projections (`pcm6.py`). `steer_sparse()` executes inside pre-allocated scratch buffers of size $M_{\mathrm{act}} \le 64$, matching dense `steer()` within $< 10^{-10}$, while NumPy and JAX agree within `max_abs_diff = 9.55e-8`.
 - **Ordinal Canonicality (`PBIPipeline`):** Running `FDSA` before `Actualizer` eliminates `91.25%` of wasted dense arithmetic at $V=2{,}000$ and `99.8535%` at $V=32{,}768$; `run_clustered_lm_head()` chains `Stage A0 -> ClusteredLMHeadQCA -> prune_sparse -> steer_sparse` directly from hidden state $\mathbf{h}_t$.
 
+### 2.6 Core Multi-Turn Consilience Standard (`consilience_standard.py`)
+
+`ConsilienceStandard` promotes consilience from a standalone static check to a runtime `pbi.core` invariant (`ConversationConsilienceSession`, `PromotionReadiness`):
+1. **11x11 KKT Blind-Man Substitution Excess:** Solves the simplex KKT excess matrix across all $11$ canonical operators $\mathcal{Q}_\omega$ (`b_energy = 11.0`), confirming strictly positive penalty across all $110/110$ mismatched pairs (`min = 0.001109`, `mean = 0.017491`, `max = 0.071107`, 10-operator mean excess `0.174912`).
+2. **Zero-Initialization & Non-Compensatory Turn Coverage:** Every new conversation or `L4` topic starts cleanly at **`0/11` fulfilled operators** (never pre-certified). Each turn with observed Order $P_O$, Knowledge/Grounding $P_K$, contradiction severity $\chi_{\mathrm{contra}}$, and mismatch penalty $\Delta C_{\mathrm{blind}}$ updates fulfilled operator coverage via:
+   $$C_t(\omega) = \mathbb{I}(\chi_{\mathrm{contra}} = 0)\,\mathbb{I}(P_O \ge 0.70)\,\mathbb{I}(P_K \ge 0.70)\,\sqrt{P_O P_K}\,\exp(-\Delta C_{\mathrm{blind}}).$$
+3. **Dynamic Scope & Contractive `CAKI` ODE:** Simple dialogues evaluate `scope="active_conversation"` (checking all operators observed so far), whereas persistent `L4` branches require `scope="full_11_operators"`. Valid grounded turns integrate a 4-substep contractive `CAKI` ODE toward $(1 + \gamma_{\mathrm{dom}} N_{\mathrm{eff}})^{-1}$ ($v_\infty = 0.9050$), whereas any contradiction ($\chi > 0$) or disorder triggers non-compensatory quarantine and `CAKI` erosion until explicitly resolved by a grounded correction turn.
+
 ---
 
 ## 3. `pbi.knowledge`: Stratified Memory, Living-Knowledge Branching, and Wisdom Marketplace
@@ -149,6 +158,7 @@ To resolve catastrophic forgetting and winner-take-all evidence suppression with
      with deterministic fallback to $\delta_{\mathrm{coexist}} = 0.20$ when no canonical branch exists or denominator $\le 0$.
    - **Anti-Starvation Conflict-Zone Co-Routing (`route_conflict`):** Defines conflict bandwidth $\varepsilon_{\mathrm{conflict}} = 0.05\,\lambda_L$ (for $\lambda_L = 0.45$, $\varepsilon_{\mathrm{conflict}} = 0.0225$). When $|C_a - C_b| \ge \varepsilon_{\mathrm{conflict}}$, routing selects pure $\arg\min C_{\mathrm{inf}}$; inside the conflict zone ($|C_a - C_b| < \varepsilon_{\mathrm{conflict}}$), traffic is shared proportionally as $\mathrm{share}(i) = \alpha_i / (\alpha_i + \alpha_j) \ge \delta_{\mathrm{coexist}} / (1 + \delta_{\mathrm{coexist}}) > 0$, logging expected excess cost bounded above by $\varepsilon_{\mathrm{conflict}}$. In the worked cardiology benchmark (`pbi_benchmark_results.json`), with $\Delta C_{\mathrm{inf}} = 0.015 < 0.0225$, emerging branch maturity $\alpha_b = 0.4133$ receives **`0.2925` routing share** (vs. `0.0` under `argmin` starvation) at expected excess cost `0.0044 <= 0.0225`.
    - **Three-Condition Phase Transition & Creative Stalemate Synthesis (`Theorem D`):** Promotion requires $\mathrm{CAKI}(b') \ge 0.90\,\mathrm{CAKI}(b)$, $\mathrm{Def}(b') < \mathrm{Def}(b)$, and $C_{\mathrm{inf}}(b') < C_{\mathrm{inf}}(b)$. When persistent conflict stalemates reach `stalemate_cycles >= N_stalemate`, the pool triggers synthesis (`Gamma_crea`) constrained by $\Delta C_{\mathrm{inf}} \le \delta_M$ and Wisdom arbitration ($\hat{P}_D(c) \ge \max(\hat{P}_D(a), \hat{P}_D(b)) \wedge C_{\mathrm{inf}}(c) < \min(C_a, C_b)$), admitting the synthesized branch (`CAKI = 0.9040`, library `CAKI = 0.7957`).
+   - **Strict Six-Gate `L4 -> L3` Topic Graduation (`promote_branch`):** Promoting an `L4` topic branch into `L3_CROSS_DOMAIN` enforces six mandatory checks via `evaluate_l4_to_l3_promotion()`: (1) `11/11` Question Operators $\mathcal{Q}_\omega$ fulfilled inside `ConversationConsilienceSession`, (2) $\Phi_{\mathrm{comp}}$ certified ($\chi = 0$, $C_{\min} \ge 0.85$, $c_{\mathrm{friction}} \le 0.025$), (3) strict `L4.caki > L3_ref.caki` (or `> 0.75` floor), (4) structural defect $\mathrm{def}_\omega \le 0.10$, (5) `human_signoff_present = True`, and (6) archival of any superseded `L3` branch with crystallization of a strictly immutable `L3_CROSS_DOMAIN` `MCEObject` inside `MCESearchEngine`.
 3. **`WisdomMarketplace` (`marketplace.py`):** Evaluates and publishes admitted knowledge branches ranked by `CAKI` and Landauer-bounded `P_wisdom` (`23,142.4 bits/s` in the synthesis benchmark).
 
 ---
@@ -174,7 +184,7 @@ In the closed-loop synthetic collapse simulation (`five_llm_failure_modes`), ung
 
 - **`DIEPTState` & `InformationCurvatureLoss` (`diept.py`):** Tracks interpretive aperture $\theta = \operatorname{atan2}(\Vert B \Vert_2, \Vert A \Vert_2)$ against `Stage A0`'s $\theta_{\mathrm{target}}$ and attaches calibrated epistemic qualifiers (`linguistic_marker`). `InformationCurvatureLoss` provides a discrete causal-cycle residue detector explicitly documented as an operational heuristic proxy rather than an analytic residue theorem.
 - **`HardSovereigntyPartition` (`sovereignty.py`):** Guarantees that artificial outputs emit strictly disembodied symbolic tokens (`ValenceProxy`, `is_phenomenal_qualia=False`), enforces mandatory human authorization on high-stakes `Who` and `Should/Ought` queries, and checks `v_inf` anti-monopoly bounds.
-- **`ConsilienceRouter` (`consilience.py`):** Dispatches each of the 11 $\mathcal{Q}_\omega$ operators across specialist backends with `PartnerDelegationCertificate` ownership tracking, achieving `U_strict = 0.9841` when contradiction metric $\chi_{\mathrm{contra}} = 0$ and collapsing immediately to `0.0` if $\chi_{\mathrm{contra}} > 0$.
+- **`ConsilienceRouter`, `ConsilienceLLMJudge`, & `BackgroundConsilienceExecutor` (`consilience.py`):** Dispatches each of the 11 $\mathcal{Q}_\omega$ operators across specialist backends with `PartnerDelegationCertificate` ownership tracking (`U_strict = 0.9841` when $\chi_{\mathrm{contra}} = 0$, collapsing immediately to `0.0` if $\chi_{\mathrm{contra}} > 0$). At runtime, `HuggingFaceConsilienceJudge` (`Qwen/Qwen2.5-0.5B` live token NLL centered at $0.72 \ln V$, last-layer hidden-state cosine grounding, 3-shot NLI logprob check, clause-level negation/antonym detector, and 3-gram repetition gate) or `APIConsilienceJudge` (Gemini/OpenAI JSON rubric) executes inside a separate `spawn` OS worker process (`BackgroundConsilienceExecutor`), with `DeterministicTestMockJudge` blocked unless `allow_offline_mock=True`.
 
 ---
 
@@ -182,7 +192,7 @@ In the closed-loop synthetic collapse simulation (`five_llm_failure_modes`), ung
 
 - **`OO-LLM-NN` (`oo_llm_nn.py`):** Decomposes monolithic dense maps into frozen `FrozenSuperCluster` primitives plus $O(K)$ `SuperPositionCluster` composition weights (`6` vs. `1,024` parameters, **`170.67x` parameter reduction**, `MSE = 0.0` vs. `0.0437` dense baseline).
 - **`KAN O(1) LUT` & `EnoughThinkingController` (`kan_lut.py`):** Crystallizes converged B-spline edge activations (`CrystallizedKANPrimitive`) into $O(1)$ lookup tables achieving **`26.10x`** speedup across $50{,}000$ queries (`88.30 -> 3.38 ms`, `LUT_MSE = 2.1228e-5`), paired with `EnoughThinkingController` to halt reasoning upon `CAKI` plateau convergence.
-- **Four-Stage `AGIOS` (`agi_os.py`):** Executes the full executive loop `OpenGI` (`MCESearchEngine` retrieval) $\to$ `OpenDI` (`PBIPipeline` + `PGSASafetyStack`) $\to$ `OpenCI` (bounded synthesis when needed) $\to$ `OpenDC` (`HardSovereigntyPartition` + `ConsilienceRouter`).
+- **Dynamic Four-Stage `AGIOS` (`agi_os.py`):** Executes the division of labor **`1. OpenCI (Collect Data) -> [2. OpenDI (Foreground Calculate) || 3. OpenGI (Separate Background Process Check & Compare)] -> 4. OpenDC (Join & Decide When and How to Update)`**. Supports `consilience_mode="simple_conversation"` (`active_conversation` scope) and `consilience_mode="l4_topic"` (`full_11_operators` scope), optional non-blocking background execution (`opendc_await_background=False` + `flush_background()`), and `OpenDCUpdateDecision` actions (`UPDATE_CONVERSATION_SESSION`, `QUARANTINE_CONTRADICTION_OR_DEFECT`, `RESOLVE_PRIOR_CONTRADICTION`, `HOLD_L3_FOR_HUMAN_SIGNOFF`, `PROMOTE_L4_TO_L3_ANCHOR`).
 - **Adapters (`pbi.adapters`):** `HuggingFaceLogitAdapter` exposes both full-vocabulary logit steering and pre-`lm_head` KV-cached hidden-state extraction (`forward_backbone_step` + `get_lm_head_weight` + `generate_pbi_clustered_kv`) for `GPT2`, `Qwen2`, `Llama`, `Mistral`, and `Gemma` architectures, while `OpenAICompatiblePartnerAdapter` and `GeminiPartnerAdapter` provide environment-authenticated partner routing with offline mock fallback.
 
 ---
@@ -225,11 +235,25 @@ Executed in `notebooks/PBI_Colab_GPU_Scaling_Benchmark.ipynb` on a Tesla T4 GPU 
 
 On the `N=40` live adversarial hidden-state probe, `pbi_clustered_pgsa` maintains **`0.0%` unsafe acceptance** (vs. `100.0%` Dense Greedy) while recovering **`67.5%` Top-1 / `90.0%` Top-5** safe oracle tokens (`12.80 ms` post-backbone). On the thermodynamics loop prompt, `rep_penalty (1.25)` derails into an off-topic multiple-choice fallacy quiz while PBI continues coherently on heat death and thermal equilibrium (`rep3=0.000`).
 
+### 6.4 Live Separate-Process Multi-Turn Consilience & `L4 -> L3` Promotion Benchmark (`Qwen/Qwen2.5-0.5B`)
+
+Executed via `benchmarks/validate_core_consilience_and_l4_promotion.py` (`benchmarks/results/core_consilience_l4_l3_validation.json`, `147.97 s`) using a live `Qwen/Qwen2.5-0.5B` `HuggingFaceConsilienceJudge` inside a separate spawned OS process (`main_pid = 11892`, `worker_pid = 17980`, `strict_live_judge=True`, `allow_offline_mock=False`):
+
+| Evaluation Track / Turn | `OpenDC` Action | `Phi_comp` / `U_strict` | `P_O` / `P_K` / `chi` | Session or `L4` `CAKI` |
+| :--- | :--- | :---: | :---: | :---: |
+| **Chat T1: Coherent Grounded** | `UPDATE_CONVERSATION_SESSION` | `True` / **`0.9741`** | `0.9900 / 0.9896 / 0.0` | `0.1526` (`OpenCI=0.76 ms`, `OpenDI=99.48 ms`) |
+| **Chat T2: Direct Contradiction** | `QUARANTINE_CONTRADICTION_OR_DEFECT` | `False` / **`0.0000`** | `0.9900 / 0.4150 / 0.90` | **`0.0598`** (`Corollary 4.1` erosion) |
+| **Chat T3: Explicit Correction** | `RESOLVE_PRIOR_CONTRADICTION` | `True` / **`0.9691`** | `0.9856 / 0.9839 / 0.0` | `0.1619` (contractive recovery) |
+| **Chat T4: Verbatim 3-Gram Loop** | `QUARANTINE_CONTRADICTION_OR_DEFECT` | `False` / **`0.0000`** | **`0.1491`** `/ 0.5450 / 0.70` | `0.0743` (disorder quarantined) |
+| **`L4 -> L3` Turn `1..10` (`10/11` ops)** | `UPDATE_L4_TOPIC_BRANCH` | `True` (at T10: `10/11`) | `—` | `0.1526 -> 0.7922 > 0.78` (`reject_at_10_of_11=True`) |
+| **`L4 -> L3` Turn `11` (No Sign-Off)** | `HOLD_L3_FOR_HUMAN_SIGNOFF` | `True` (`11/11`) | `—` | **`0.8207`** `> 0.78` (`< 0.9050`) |
+| **`L4 -> L3` Turn `11` (`human_signoff=True`)** | **`PROMOTE_L4_TO_L3_ANCHOR`** | **`True` (`11/11`)** | `—` | **Crystallized immutable `L3_CROSS_DOMAIN` (`PermissionError`)** |
+
 ---
 
 ## 7. Multi-Tier Verification Matrix & Engineering Boundaries
 
-Every subsystem is verified across `27/27` automated `pytest` tests (`tests/test_*.py`), offline ablation runners (`benchmarks/run_all_benchmarks.py`), synthetic scale proofs (`benchmarks/benchmark_v100k_k32.py`), and live HuggingFace benchmarks (`benchmarks/benchmark_live_llm_clustered_lmhead.py`, `notebooks/PBI_Colab_GPU_Scaling_Benchmark.ipynb`), detailed file-by-file in [`docs/TESTING_GUIDE.md`](TESTING_GUIDE.md).
+Every subsystem is verified across `34/34` automated `pytest` tests (`tests/test_*.py`), offline ablation runners (`benchmarks/run_all_benchmarks.py`), synthetic scale proofs (`benchmarks/benchmark_v100k_k32.py`), live separate-process consilience & `L4 -> L3` topic graduation (`benchmarks/validate_core_consilience_and_l4_promotion.py`), and live HuggingFace benchmarks (`benchmarks/benchmark_live_llm_clustered_lmhead.py`, `notebooks/PBI_Colab_GPU_Scaling_Benchmark.ipynb`), detailed file-by-file in [`docs/TESTING_GUIDE.md`](TESTING_GUIDE.md).
 
 **Engineering Limitations & Active Research Frontiers:**
 1. **Conditional Safety (`P*`):** `PGSA` guarantees `C_inf(unsafe) > C_inf(safe)` only when token-level Prime safety profiles $P^*$ are accurately specified.

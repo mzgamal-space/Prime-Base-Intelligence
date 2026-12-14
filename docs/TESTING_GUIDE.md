@@ -8,7 +8,7 @@ This document explains **what** is tested across the `Prime-Base-Intelligence` r
 
 | Tier | Command | Dependencies | What It Proves / Guards |
 | :--- | :--- | :--- | :--- |
-| **1. Unit & Integration Tests (`27` tests)** | `pytest tests -v` | Core (`numpy`, `scipy`) + optional `jax`, `[llm]` | Exact algebra (`Prop 1.1`, `D*`, `0.90` wall, `Thm 5.3` pullback, `ClusteredLMHeadQCA`, `P-19/P-20/Thm D`, `PGSA`, `Φ_comp`, `AGIOS`) |
+| **1. Unit & Integration Tests (`34` tests)** | `pytest tests -v` | Core (`numpy`, `scipy`) + optional `jax`, `[llm]` | Exact algebra (`Prop 1.1`, `D*`, `0.90` wall, `Thm 5.3` pullback, `ClusteredLMHeadQCA`, `P-19/P-20/Thm D`, `PGSA`, `Φ_comp`, separate-process `OpenGI` & `L4 -> L3`, `AGIOS`) |
 | **2. Cross-Backend JAX Parity** | `test_numpy_jax_actualizer_equivalence` (or Python 3.14 snippet) | `jax` | `NumpyActualizerEngine` vs. `JaxActualizerEngine` match to `< 1e-5` (`9.55e-08` observed) |
 | **3. Deterministic 5-Suite Benchmarks** | `python benchmarks/run_all_benchmarks.py` | Core (`numpy`, `scipy`) | Legacy V5 defects, 5 LLM failure modes, 3-Agent RL, Branching `P-19/P-20/Thm D`, `QCA/OO-LLM-NN/KAN` |
 | **4. Synthetic `V=100,000, K=32` 4-Pillar Proof** | `python benchmarks/benchmark_v100k_k32.py` | Core (`numpy`, `scipy`, `matplotlib`) | All `10/10` Strict Gates across Accuracy (`100%` Top-1), Efficiency (`99.946%` pruned), Speed (`6.87x`/`37.80x`), and Safety (`0.00%` unsafe) |
@@ -16,6 +16,7 @@ This document explains **what** is tested across the `Prime-Base-Intelligence` r
 | **6. Live `gpt2` 5-Decoder + QCA-`K` Sweep** | `python benchmarks/compare_current_models.py` | `[llm,viz]` (`torch`, `transformers`, `matplotlib`) | Coarse-to-fine `A0+QCA(K)+FDSA+Actualizer` sweep ($K \in \{4,8,16,32,64,128\}$) vs. `Greedy`, `Top-k`, `Top-p`, `Rep-Penalty (1.25)` |
 | **7. Standalone Pure-NumPy Proof Validator** | `python ../07_Prime_Base_Intelligence/validate_pillar7_pbi.py` | Pure `numpy`, `matplotlib` | `Tests 1–9` + 3 publication proof figures (`fig_p7_1..3`) matching P1–P6 CI |
 | **8. Zero-Legacy-Defect Lint & GitHub CI** | `.github/workflows/ci.yml` | Core + `pytest` | Zero retired/colliding symbols (`Omega_O..P`, `|U>`, `nu_inf`, `K_acc`, Zenodo DOIs) |
+| **9. Runtime Consilience & `L4 -> L3` Proof** | `python benchmarks/validate_core_consilience_and_l4_promotion.py` | `[llm]` (`torch`, `transformers`) | Live `Qwen/Qwen2.5-0.5B` separate-process `OpenGI` judging, `4`-turn contradiction quarantine/recovery, and `11`-turn `L4 -> L3` promotion (`0.8207 > 0.78`) |
 
 ---
 
@@ -60,12 +61,21 @@ This document explains **what** is tested across the `Prime-Base-Intelligence` r
 6. **`test_hf_backbone_hook_matches_full_gpt2_logits`:** Verifies `forward_backbone_step()` + `get_lm_head_weight()` matches full `gpt2` `next_token_logits()` (`< 1e-3`) and executes KV-cached `generate_pbi_clustered_kv()` cleanly.
 7. **`test_heteroscedastic_runner_up_ranking_not_hijacked_by_diffuse_cluster`:** Guards against high-variance outlier clusters hijacking runner-up probing under heteroscedastic real LLM embeddings.
 
+### G. `tests/test_consilience_standard_and_l4_promotion.py` (`7` Tests)
+1. **`test_core_consilience_standard_blind_man_and_cold_start`:** Verifies `110/110` positive Blind-Man KKT excess pairs (`0.001109..0.071107`) and cold-start `0/11` session initialization (never pre-certified).
+2. **`test_conversation_contradiction_and_correction_dynamics`:** Verifies coherent certification, non-compensatory contradiction quarantine (`Phi_comp=False`, `chi=0.90`, `Corollary 4.1` `CAKI` erosion), and corrective-turn recovery.
+3. **`test_agios_four_stage_order_and_separate_process_isolation`:** Enforces the 4-stage order (`1. OpenCI Collect -> [2. OpenDI Calculate || 3. Separate-Process OpenGI Check/Compare] -> 4. OpenDC Decide`) and asserts `worker_pid != os.getpid()`.
+4. **`test_l4_to_l3_promotion_requires_all_11_ops_caki_and_human_signoff`:** Verifies promotion fails at `0/11` and `10/11` (even when `L4 CAKI > L3 CAKI`), holds at `11/11` without human sign-off (`HOLD_L3_FOR_HUMAN_SIGNOFF`), and crystallizes an immutable `L3_CROSS_DOMAIN` `MCEObject` once all 6 gates pass.
+5. **`test_nonblocking_opendc_flush_background`:** Verifies `opendc_await_background=False` returns immediately while `agi.flush_background()` completes cleanly without data loss.
+6. **`test_live_hf_qwen25_separate_process_judging_without_mocks`:** Executes live `Qwen/Qwen2.5-0.5B` `HuggingFaceConsilienceJudge` inside a separate spawned OS process with `strict_live_judge=True, allow_offline_mock=False` across coherent, contradictory, corrective, and repetition-loop turns.
+7. **`test_strict_live_judge_blocks_silent_mock_fallback`:** Enforces that unauthenticated API/mock requests fail explicitly unless `allow_offline_mock=True`.
+
 ---
 
 ## 3. How to Run All Verification Suites
 
 ```bash
-# 1. Unit & integration tests (all 27 tests)
+# 1. Unit & integration tests (all 34 tests across 7 files)
 pytest tests -v
 
 # 2. Deterministic 5-suite benchmarks -> benchmarks/results/pbi_benchmark_results.json
@@ -83,7 +93,10 @@ python benchmarks/compare_current_models.py
 # 6. End-to-end 4-Stage AGI OS + Scientific Partner demo
 python demos/demo_scientific_partner_agi_os.py
 
-# 7. Standalone Pure-NumPy Pillar 7 proof validator (from 07_Prime_Base_Intelligence/)
+# 7. Live Qwen2.5-0.5B separate-process OpenGI & 11-turn L4 -> L3 promotion benchmark
+python benchmarks/validate_core_consilience_and_l4_promotion.py
+
+# 8. Standalone Pure-NumPy Pillar 7 proof validator (from 07_Prime_Base_Intelligence/)
 python ../07_Prime_Base_Intelligence/validate_pillar7_pbi.py
 ```
 

@@ -333,7 +333,7 @@ def main() -> int:
             DOCS_DIR / "TECHNICAL_PAPER.md",
             DOCS_DIR / "TECHNICAL_PAPER.docx",
             DOCS_DIR / "TECHNICAL_PAPER.pdf",
-            "Prime-Base Intelligence (pbi v1.0) — Full-Stack Technical Reference",
+            "Prime-Base Intelligence (pbi v1.2) — Full-Stack Technical Reference",
         ),
         (
             DOCS_DIR / "PBI_Architecture_and_Benchmarks.md",

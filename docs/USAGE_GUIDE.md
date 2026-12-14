@@ -1,6 +1,6 @@
 # Prime-Base Intelligence (`pbi`) — Full Usage Guide
 
-This guide documents every installation mode, configuration option, and subsystem API in **`Prime-Base-Intelligence`** (`pbi v1.0`), refactored strictly to **Pillars 1–6** (`[O, J, K, M, P]` canonical Prime order, zero-collision symbol registry).
+This guide documents every installation mode, configuration option, and subsystem API in **`Prime-Base-Intelligence`** (`pbi v1.2`), refactored strictly to **Pillars 1–6** (`[O, J, K, M, P]` canonical Prime order, zero-collision symbol registry).
 
 ---
 
@@ -195,8 +195,66 @@ print(f"LM-head pruned={gen.mean_lm_head_pruning:.2%} | Combined pruned={gen.mea
 
 For T4/L4/A100 CUDA scaling benchmarks (`Qwen/Qwen2.5-1.5B-Instruct`, `Qwen/Qwen2.5-3B-Instruct`, `gpt2-medium`), open [`notebooks/PBI_Colab_GPU_Scaling_Benchmark.ipynb`](../notebooks/PBI_Colab_GPU_Scaling_Benchmark.ipynb).
 
-### 2.7 Full 4-Stage AGI OS End-to-End (`AGIOS`)
-Run the ready-made CLI demo:
+### 2.7 Runtime Multi-Turn Consilience, Separate-Process `OpenGI` Judging & Strict `L4 -> L3` Topic Graduation
+
+`AGIOS` implements a dynamic 4-stage division of labor across either `simple_conversation` (`active_conversation` scope) or persistent `l4_topic` memory maturation (`full_11_operators` scope):
+- **Stage 1 (`OpenCI` Collect Data):** Parses `Stage A0` Question Operators, gathers `L0–L3` `MCESearchEngine` anchors, recent turn history, and active `L4` topic evidence.
+- **Stage 2 (`OpenDI` Calculate — Foreground):** Executes `PBIPipeline` (`FDSA -> QCA -> Actualizer`), `DIEPT`, and `PGSA` cost calculations in the main process.
+- **Stage 3 (`OpenGI` Check & Compare — Separate Background OS Process):** Dispatched concurrently on a spawned OS process (`BackgroundConsilienceExecutor`) running a live `ConsilienceLLMJudge` (`HuggingFaceConsilienceJudge` on `Qwen/Qwen2.5-0.5B` or `APIConsilienceJudge` for Gemini/OpenAI) to audit Order (`P_O`), Knowledge/Grounding (`P_K`), contradiction (`chi_contra`), and `11x11` Blind-Man operator match.
+- **Stage 4 (`OpenDC` Decide When & How to Update):** Joins `OpenDI` + `OpenGI`, quarantines contradictions or repetition loops (`Corollary 4.1`), logs corrective recoveries, updates `L4`, or triggers strict `L4 -> L3` promotion **only when all `11/11` Question Operators are fulfilled, `Phi_comp == True`, `L4 CAKI > L3 CAKI`, `def_omega <= 0.10`, and `human_signoff_present=True`** (crystallizing an immutable `L3_CROSS_DOMAIN` `MCEObject`).
+
+```python
+from pbi.core.primes import PrimeVector
+from pbi.knowledge import KnowledgeBranch, KnowledgeLayer, LivingKnowledgePool, MCEObject, MCESearchEngine
+from pbi.neural.agi_os import AGIOS
+from pbi.safety.consilience import JudgeWorkerConfig
+
+mce = MCESearchEngine()
+pool = LivingKnowledgePool(mce_engine=mce, l3_caki_floor=0.75)
+pool.register_canonical(
+    KnowledgeBranch(
+        branch_id="thermo_l3_canon", domain="thermodynamics",
+        layer=KnowledgeLayer.L3_CROSS_DOMAIN, parent_id=None, version=1,
+        caki=0.78, def_omega=0.04, c_inf=0.14,
+        prime_vector=PrimeVector(0.92, 0.93, 0.91, 0.86, 0.88),
+    )
+)
+pool.create_branch(
+    branch_id="l4_entropy_study", parent_id="thermo_l3_canon",
+    caki=0.0, def_omega=0.02, c_inf=0.12,
+    prime_vector=PrimeVector(0.94, 0.95, 0.94, 0.88, 0.90),
+    domain="thermodynamics", layer=KnowledgeLayer.L4_USER_BRANCH,
+)
+
+agi = AGIOS(
+    vocab_size=500, mce_engine=mce, knowledge_pool=pool,
+    judge_worker_config=JudgeWorkerConfig(
+        backend="huggingface", model_name_or_path="Qwen/Qwen2.5-0.5B", strict_live_judge=True,
+    ),
+    executor_backend="process", strict_live_judge=True, allow_offline_mock=False,
+)
+try:
+    # Mode A: Simple conversation (set opendc_await_background=False for non-blocking background OpenGI + agi.flush_background())
+    d_chat = agi.process_query(
+        query="Why must thermodynamic entropy increase in isolated systems?",
+        logits=logits, response_text="In isolated macroscopic systems, entropy increases irreversibly.",
+        consilience_mode="simple_conversation", session_id="chat_1",
+    )
+    print(d_chat.opendc_decision.action, "worker PID:", d_chat.background_worker_pid)
+
+    # Mode B: L4 topic turn (promotion strictly blocked until 11/11 Q_omega, L4 CAKI > 0.78, & human_signoff_present=True)
+    d_l4 = agi.process_query(
+        query="Why must thermodynamic entropy increase in isolated systems?",
+        logits=logits, response_text="Closed-system entropy increases because accessible microstates expand overwhelmingly.",
+        l4_branch_id="l4_entropy_study", consilience_mode="l4_topic",
+        human_signoff_present=False, auto_promote_l4=True,
+    )
+    print(d_l4.opendc_decision.action, d_l4.promotion_readiness.fulfilled_count)
+finally:
+    agi.close()
+```
+
+Run the end-to-end CLI demo:
 ```bash
 python demos/demo_scientific_partner_agi_os.py
 ```

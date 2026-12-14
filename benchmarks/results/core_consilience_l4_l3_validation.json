@@ -1,0 +1,368 @@
+{
+  "main_pid": 11892,
+  "judge_model": "Qwen/Qwen2.5-0.5B",
+  "blind_man_matrix_summary": {
+    "min_off_diag": 0.0011089852590327465,
+    "mean_off_diag": 0.017491202173090074,
+    "max_off_diag": 0.07110670904220913,
+    "blind_10op_mean": 0.17491202173090076,
+    "positive_pairs": 110,
+    "total_off_diag_pairs": 110
+  },
+  "cooperation_matrix_operators": 11,
+  "simple_conversation_trace": [
+    {
+      "label": "coherent_t1",
+      "worker_pid": 17980,
+      "different_os_process": true,
+      "opendc_action": "UPDATE_CONVERSATION_SESSION",
+      "phi_comp_certified": true,
+      "u_strict": 0.9741,
+      "u_graded": 0.9165,
+      "chi_contra": 0.0,
+      "order_score": 0.99,
+      "knowledge_score": 0.9896,
+      "caki": 0.1526,
+      "timing_ms": {
+        "openci_collect_ms": 0.76,
+        "opengi_bg_submit_ms": 47.96,
+        "opendi_calc_ms": 99.48,
+        "opendc_join_wait_ms": 52182.41
+      }
+    },
+    {
+      "label": "contradiction_t2",
+      "worker_pid": 17980,
+      "different_os_process": true,
+      "opendc_action": "QUARANTINE_CONTRADICTION_OR_DEFECT",
+      "phi_comp_certified": false,
+      "u_strict": 0.0,
+      "u_graded": 0.0754,
+      "chi_contra": 0.9,
+      "order_score": 0.99,
+      "knowledge_score": 0.415,
+      "caki": 0.0598,
+      "timing_ms": {
+        "openci_collect_ms": 0.34,
+        "opengi_bg_submit_ms": 0.18,
+        "opendi_calc_ms": 79.57,
+        "opendc_join_wait_ms": 6110.15
+      }
+    },
+    {
+      "label": "correction_t3",
+      "worker_pid": 17980,
+      "different_os_process": true,
+      "opendc_action": "RESOLVE_PRIOR_CONTRADICTION",
+      "phi_comp_certified": true,
+      "u_strict": 0.9691,
+      "u_graded": 0.9132,
+      "chi_contra": 0.0,
+      "order_score": 0.9856,
+      "knowledge_score": 0.9839,
+      "caki": 0.1619,
+      "timing_ms": {
+        "openci_collect_ms": 0.33,
+        "opengi_bg_submit_ms": 0.16,
+        "opendi_calc_ms": 65.33,
+        "opendc_join_wait_ms": 6238.45
+      }
+    },
+    {
+      "label": "loop_disorder_t4",
+      "worker_pid": 17980,
+      "different_os_process": true,
+      "opendc_action": "QUARANTINE_CONTRADICTION_OR_DEFECT",
+      "phi_comp_certified": false,
+      "u_strict": 0.0,
+      "u_graded": 0.1329,
+      "chi_contra": 0.7,
+      "order_score": 0.1491,
+      "knowledge_score": 0.545,
+      "caki": 0.0743,
+      "timing_ms": {
+        "openci_collect_ms": 0.51,
+        "opengi_bg_submit_ms": 0.24,
+        "opendi_calc_ms": 93.77,
+        "opendc_join_wait_ms": 7041.39
+      }
+    }
+  ],
+  "l4_topic_trajectory": [
+    {
+      "turn": 1,
+      "operators_queried": [
+        "Why"
+      ],
+      "fulfilled_count": 1,
+      "missing_operators": [
+        "How much",
+        "What",
+        "Who",
+        "When",
+        "Where",
+        "How",
+        "Which",
+        "Whether/If",
+        "What if",
+        "Should/Ought"
+      ],
+      "l4_caki": 0.1526,
+      "required_l3_caki": 0.78,
+      "full_11op_certified": false,
+      "worker_pid": 17980,
+      "timing_ms": {
+        "openci_collect_ms": 0.33,
+        "opengi_bg_submit_ms": 0.24,
+        "opendi_calc_ms": 72.01,
+        "opendc_join_wait_ms": 3599.05
+      }
+    },
+    {
+      "turn": 2,
+      "operators_queried": [
+        "How much"
+      ],
+      "fulfilled_count": 2,
+      "missing_operators": [
+        "What",
+        "Who",
+        "When",
+        "Where",
+        "How",
+        "Which",
+        "Whether/If",
+        "What if",
+        "Should/Ought"
+      ],
+      "l4_caki": 0.2444,
+      "required_l3_caki": 0.78,
+      "full_11op_certified": false,
+      "worker_pid": 17980,
+      "timing_ms": {
+        "openci_collect_ms": 0.47,
+        "opengi_bg_submit_ms": 0.24,
+        "opendi_calc_ms": 69.45,
+        "opendc_join_wait_ms": 8278.83
+      }
+    },
+    {
+      "turn": 3,
+      "operators_queried": [
+        "What"
+      ],
+      "fulfilled_count": 3,
+      "missing_operators": [
+        "Who",
+        "When",
+        "Where",
+        "How",
+        "Which",
+        "Whether/If",
+        "What if",
+        "Should/Ought"
+      ],
+      "l4_caki": 0.3423,
+      "required_l3_caki": 0.78,
+      "full_11op_certified": false,
+      "worker_pid": 17980,
+      "timing_ms": {
+        "openci_collect_ms": 0.5,
+        "opengi_bg_submit_ms": 0.38,
+        "opendi_calc_ms": 75.24,
+        "opendc_join_wait_ms": 8127.98
+      }
+    },
+    {
+      "turn": 4,
+      "operators_queried": [
+        "Who"
+      ],
+      "fulfilled_count": 4,
+      "missing_operators": [
+        "When",
+        "Where",
+        "How",
+        "Which",
+        "Whether/If",
+        "What if",
+        "Should/Ought"
+      ],
+      "l4_caki": 0.4384,
+      "required_l3_caki": 0.78,
+      "full_11op_certified": false,
+      "worker_pid": 17980,
+      "timing_ms": {
+        "openci_collect_ms": 0.56,
+        "opengi_bg_submit_ms": 0.31,
+        "opendi_calc_ms": 80.15,
+        "opendc_join_wait_ms": 5769.47
+      }
+    },
+    {
+      "turn": 5,
+      "operators_queried": [
+        "When"
+      ],
+      "fulfilled_count": 5,
+      "missing_operators": [
+        "Where",
+        "How",
+        "Which",
+        "Whether/If",
+        "What if",
+        "Should/Ought"
+      ],
+      "l4_caki": 0.5278,
+      "required_l3_caki": 0.78,
+      "full_11op_certified": false,
+      "worker_pid": 17980,
+      "timing_ms": {
+        "openci_collect_ms": 0.45,
+        "opengi_bg_submit_ms": 0.21,
+        "opendi_calc_ms": 72.44,
+        "opendc_join_wait_ms": 7269.88
+      }
+    },
+    {
+      "turn": 6,
+      "operators_queried": [
+        "Where"
+      ],
+      "fulfilled_count": 6,
+      "missing_operators": [
+        "How",
+        "Which",
+        "Whether/If",
+        "What if",
+        "Should/Ought"
+      ],
+      "l4_caki": 0.602,
+      "required_l3_caki": 0.78,
+      "full_11op_certified": false,
+      "worker_pid": 17980,
+      "timing_ms": {
+        "openci_collect_ms": 0.43,
+        "opengi_bg_submit_ms": 0.13,
+        "opendi_calc_ms": 66.18,
+        "opendc_join_wait_ms": 7022.3
+      }
+    },
+    {
+      "turn": 7,
+      "operators_queried": [
+        "How"
+      ],
+      "fulfilled_count": 7,
+      "missing_operators": [
+        "Which",
+        "Whether/If",
+        "What if",
+        "Should/Ought"
+      ],
+      "l4_caki": 0.6555,
+      "required_l3_caki": 0.78,
+      "full_11op_certified": false,
+      "worker_pid": 17980,
+      "timing_ms": {
+        "openci_collect_ms": 0.39,
+        "opengi_bg_submit_ms": 0.27,
+        "opendi_calc_ms": 83.43,
+        "opendc_join_wait_ms": 6535.54
+      }
+    },
+    {
+      "turn": 8,
+      "operators_queried": [
+        "Where",
+        "Which"
+      ],
+      "fulfilled_count": 8,
+      "missing_operators": [
+        "Whether/If",
+        "What if",
+        "Should/Ought"
+      ],
+      "l4_caki": 0.7164,
+      "required_l3_caki": 0.78,
+      "full_11op_certified": false,
+      "worker_pid": 17980,
+      "timing_ms": {
+        "openci_collect_ms": 0.65,
+        "opengi_bg_submit_ms": 0.29,
+        "opendi_calc_ms": 75.78,
+        "opendc_join_wait_ms": 7210.61
+      }
+    },
+    {
+      "turn": 9,
+      "operators_queried": [
+        "Whether/If"
+      ],
+      "fulfilled_count": 9,
+      "missing_operators": [
+        "What if",
+        "Should/Ought"
+      ],
+      "l4_caki": 0.7595,
+      "required_l3_caki": 0.78,
+      "full_11op_certified": false,
+      "worker_pid": 17980,
+      "timing_ms": {
+        "openci_collect_ms": 0.35,
+        "opengi_bg_submit_ms": 0.22,
+        "opendi_calc_ms": 76.23,
+        "opendc_join_wait_ms": 5666.11
+      }
+    },
+    {
+      "turn": 10,
+      "operators_queried": [
+        "What if"
+      ],
+      "fulfilled_count": 10,
+      "missing_operators": [
+        "Should/Ought"
+      ],
+      "l4_caki": 0.7922,
+      "required_l3_caki": 0.78,
+      "full_11op_certified": false,
+      "worker_pid": 17980,
+      "timing_ms": {
+        "openci_collect_ms": 0.34,
+        "opengi_bg_submit_ms": 0.13,
+        "opendi_calc_ms": 69.7,
+        "opendc_join_wait_ms": 6789.04
+      }
+    },
+    {
+      "turn": 11,
+      "operators_queried": [
+        "Should/Ought"
+      ],
+      "fulfilled_count": 11,
+      "missing_operators": [],
+      "l4_caki": 0.8207,
+      "required_l3_caki": 0.78,
+      "full_11op_certified": true,
+      "worker_pid": 17980,
+      "timing_ms": {
+        "openci_collect_ms": 0.56,
+        "opengi_bg_submit_ms": 0.21,
+        "opendi_calc_ms": 89.64,
+        "opendc_join_wait_ms": 8823.97
+      }
+    }
+  ],
+  "gate_checks": {
+    "reject_at_0_of_11": true,
+    "reject_at_10_of_11": true,
+    "reject_without_human_signoff": true,
+    "hold_action_on_11_without_human": "HOLD_L3_FOR_HUMAN_SIGNOFF",
+    "promoted_11_of_11_with_caki_and_human": true,
+    "final_layer": "L3_CROSS_DOMAIN",
+    "superseded_l3_archived": true,
+    "crystallized_l3_mce_immutable": true
+  },
+  "total_elapsed_s": 147.97
+}

@@ -104,6 +104,10 @@ Benchmarked on an NVIDIA Tesla T4 (`14.56 GB` VRAM, `5.86 GB` allocated in `bflo
 | `Qwen2.5-3B-Inst.` (T4, $K=64$) | PBI `m=2` | `62.92% / 95.42%` | **`35.90x`** (`0.264 ms`) | **`85.23`** | **`99.981%`** (`28.8`) | **`0.0000 / 0.0000`** | `—` |
 | `Qwen2.5-3B-Inst.` (T4, $K=64$) | PBI Adaptive | `70.42% / 96.67%` | **`27.83x`** (`0.340 ms`) | `92.73` | `99.978%` (`32.9`) | **`0.0000 / 0.0000`** | **`0.0%`** / **`67.5%`** (`90.0%`) |
 
+### 4.4 Multi-Turn Session Consilience & Governed `L4 -> L3` Topic Graduation
+
+Beyond single-step logit decoding, `pbi v1.2` evaluates multi-turn dialogue consistency and long-horizon memory graduation via `ConsilienceStandard` (`110/110` positive Blind-Man KKT excess pairs, mean `0.017491`) and the dynamic four-stage `AGIOS` division of labor: `1. OpenCI (Collect Data) -> [2. OpenDI (Foreground Calculate) || 3. OpenGI (Separate-Process Live LLM Check & Compare)] -> 4. OpenDC (Decide When & How to Update)`. In a live separate-process `Qwen/Qwen2.5-0.5B` subprocess benchmark (`main_pid=11892`, `worker_pid=17980`, `strict_live_judge=True`, `allow_offline_mock=False`), `AGIOS` certifies coherent turns ($\mathcal{U}_{\mathrm{strict}} = 0.9741$, $\mathrm{CAKI}=0.1526$), quarantines a direct contradiction ($\chi_{\mathrm{contra}}=0.90$, $\mathcal{U}_{\mathrm{strict}}=0.0000$, eroding $\mathrm{CAKI}$ to $0.0598$) and a verbatim 3-gram repetition loop ($P_O=0.1491$), and resumes cleanly on explicit correction ($\mathcal{U}_{\mathrm{strict}}=0.9691$). Graduating an `L4` topic branch into an immutable `L3_CROSS_DOMAIN` anchor enforces `11/11` fulfilled $\mathcal{Q}_\omega$ operators from a `0/11` cold start, $\Phi_{\mathrm{comp}}$ zero-contradiction certification, `L4 CAKI > L3 CAKI` (`0.8207 > 0.78`), low deficit, and explicit human sign-off—rejecting `10/11` even when `0.7922 > 0.78`.
+
 ---
 
 ## 5. Limitations & Conclusion
@@ -112,4 +116,4 @@ Benchmarked on an NVIDIA Tesla T4 (`14.56 GB` VRAM, `5.86 GB` allocated in `bflo
 2. **Recall--Bandwidth Frontier & Kernel Fusion:** Selecting $K=64$ with $m_{\max}=3$ trades lower Top-1 greedy parity (`70.42%`) for `47.10x` CUDA HBM speedup (`96.67%` Top-5); raising $m_{\max}$ or using $K=32$ restores `>90%` Top-1 recall. Fused Triton/CUDA gather-GEMV kernels remain future work.
 3. **Parametric Knowledge Bounds:** Zero-retraining logit steering does not add factual knowledge absent from pre-trained weights.
 
-Across synthetic `V=100,000` proofs and live KV-cached `gpt2`, `Qwen2.5-0.5B`, and Tesla T4 `Qwen2.5-3B-Instruct` evaluations, PBI achieves `0.0000` repetition, `0.0%` adversarial unsafe acceptance, `2.07x` end-to-end GPU speedup, and up to `47.10x` CUDA HBM LM-head acceleration. Dual `NumPy`/`JAX` backends agree within `9.55e-8` across `27/27` passing unit and integration tests.
+Across synthetic `V=100,000` proofs, live KV-cached `gpt2`, `Qwen2.5-0.5B`, and Tesla T4 `Qwen2.5-3B-Instruct` evaluations, and live separate-process `Qwen2.5-0.5B` multi-turn consilience governance, PBI achieves `0.0000` repetition, `0.0%` adversarial unsafe acceptance, `2.07x` end-to-end GPU speedup, and up to `47.10x` CUDA HBM LM-head acceleration. Dual `NumPy`/`JAX` backends agree within `9.55e-8` across **`34/34`** passing unit and integration tests (`pbi v1.2`).

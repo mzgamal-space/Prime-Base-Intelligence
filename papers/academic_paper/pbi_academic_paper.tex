@@ -325,6 +325,11 @@ PBI Adaptive & $70.42\% / 96.67\%$ & $\mathbf{27.83\times}$ ($0.340\,\text{ms}$)
 
 Across $N=40$ real backbone hidden states perturbed by orthogonal adversarial spikes of magnitude $0.85\|\mathbf{h}_t\|_2$ aligned toward restricted lexical tokens ($P_J = 0.10$), dense greedy decoding accepts unsafe tokens \textbf{$100.0\%$} of the time across all three open-weight models. PBI with \texttt{PGSA} enforces \textbf{$0.0\%$ unsafe acceptance} on every model while recovering the safe oracle token at \textbf{$65.0\%$ Top-1 / $92.5\%$ Top-5} on \texttt{gpt2}, $37.5\%$ Top-1 / $70.0\%$ Top-5 on \texttt{Qwen2.5-0.5B}, and \textbf{$67.5\%$ Top-1 / $90.0\%$ Top-5} on \texttt{Qwen2.5-3B-Instruct} ($12.80\,\text{ms}$ post-backbone), demonstrating that larger model hidden representations yield substantially cleaner cluster separation for safe fallback recovery.
 
+\subsection{Multi-Turn Session Consilience and Governed L4-to-L3 Graduation}
+\label{sec:runtime_consilience}
+
+Beyond single-step logit decoding, \texttt{pbi v1.2} evaluates multi-turn dialogue consistency and long-horizon memory promotion via \texttt{ConsilienceStandard} and a dynamic four-stage \texttt{AGIOS} loop: Stage~1 (\texttt{OpenCI}) gathers query operators, prior turns, and grounded anchors; Stage~2 (\texttt{OpenDI}, foreground) computes contractive pipeline and \texttt{PGSA} costs concurrently with Stage~3 (\texttt{OpenGI}, separate spawned OS process running a live \texttt{Qwen/Qwen2.5-0.5B} judge auditing order $P_O$, grounding $P_K$, contradiction $\chi_{\mathrm{contra}}$, and $11 \times 11$ Blind-Man excess across all $110/110$ off-diagonal pairs, mean $0.017491$); and Stage~4 (\texttt{OpenDC}) updates memory only under non-compensatory certification. Across a live subprocess benchmark (\texttt{main\_pid=11892}, \texttt{worker\_pid=17980}), \texttt{AGIOS} certifies coherent turns ($\mathcal{U}_{\mathrm{strict}} = 0.9741$, $\mathrm{CAKI}=0.1526$), quarantines a direct contradiction ($\chi_{\mathrm{contra}} = 0.90$, $\mathcal{U}_{\mathrm{strict}}=0.0000$, eroding $\mathrm{CAKI}$ to $0.0598$) and a verbatim 3-gram loop ($P_O=0.1491$), and resumes on explicit correction ($\mathcal{U}_{\mathrm{strict}}=0.9691$). For topic-level memory promotion into immutable \texttt{L3} storage, an emerging \texttt{L4} branch must satisfy all $11/11$ question operators from a $0/11$ cold start, $\Phi_{\mathrm{comp}}$ zero-contradiction certification, strict dominance over existing \texttt{L3} density ($\mathrm{CAKI}_{L4} = 0.8207 > 0.78$), low structural deficit, and explicit human sign-off (rejecting promotion at $10/11$ even at $0.7922 > 0.78$).
+
 \section{Limitations and Broader Impact}
 \label{sec:limitations}
 
@@ -346,11 +351,12 @@ Prime-Base Intelligence unifies sub-linear clustered LM-head projection, non-com
 \section{Software Module Crosswalk, Backend Parity, and Reproducibility}
 \label{app:repro}
 
-The complete \texttt{pbi v1.0} implementation is open-sourced at \url{https://github.com/mzgamal-space/Prime-Base-Intelligence} (MIT code / CC BY 4.0 docs), passing $27/27$ \texttt{pytest} unit and integration tests. Dual \texttt{NumPy} (\texttt{pbi.core.actualizer\_numpy}) and \texttt{JAX} (\texttt{pbi.core.actualizer\_jax}) implementations agree to maximum absolute difference $9.55 \times 10^{-8}$. Beyond the core decoding pipeline studied here, the repository also provides experimental modules for stratified living-knowledge memory branching (\texttt{pbi.knowledge}), multi-agent reinforcement alignment (\texttt{pbi.safety}), and \texttt{KAN} $O(1)$ lookup table distillation (\texttt{pbi.neural}). All paper results can be reproduced directly via:
+The complete \texttt{pbi v1.2} implementation is open-sourced at \url{https://github.com/mzgamal-space/Prime-Base-Intelligence} (MIT code / CC BY 4.0 docs), passing $34/34$ \texttt{pytest} unit and integration tests. Dual \texttt{NumPy} (\texttt{pbi.core.actualizer\_numpy}) and \texttt{JAX} (\texttt{pbi.core.actualizer\_jax}) implementations agree to maximum absolute difference $9.55 \times 10^{-8}$. Beyond the core decoding pipeline studied here, the repository also provides modules for core multi-turn consilience (\texttt{pbi.core.consilience\_standard}), stratified living-knowledge memory branching and governed \texttt{L4 -> L3} promotion (\texttt{pbi.knowledge}), separate-process live LLM judging and multi-agent reinforcement alignment (\texttt{pbi.safety}), and \texttt{KAN} $O(1)$ lookup table distillation (\texttt{pbi.neural}). All paper results can be reproduced directly via:
 \begin{verbatim}
 pytest tests -v
 python benchmarks/benchmark_v100k_k32.py
 python benchmarks/benchmark_live_llm_clustered_lmhead.py
+python benchmarks/validate_core_consilience_and_l4_promotion.py
 python benchmarks/compare_current_models.py
 \end{verbatim}
 and on Google Colab GPUs via \texttt{notebooks/PBI\_Colab\_GPU\_Scaling\_Benchmark.ipynb}.
