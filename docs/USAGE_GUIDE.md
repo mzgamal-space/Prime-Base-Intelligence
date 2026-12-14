@@ -221,15 +221,15 @@ pool.register_canonical(
 )
 pool.create_branch(
     branch_id="l4_entropy_study", parent_id="thermo_l3_canon",
-    caki=0.0, def_omega=0.02, c_inf=0.12,
+    caki=0.62, def_omega=0.02, c_inf=0.12,
     prime_vector=PrimeVector(0.94, 0.95, 0.94, 0.88, 0.90),
-    domain="thermodynamics", layer=KnowledgeLayer.L4_USER_BRANCH,
+    layer=KnowledgeLayer.L4_USER_BRANCH,
 )
 
 agi = AGIOS(
     vocab_size=500, mce_engine=mce, knowledge_pool=pool,
     judge_worker_config=JudgeWorkerConfig(
-        backend="huggingface", model_name_or_path="Qwen/Qwen2.5-0.5B", strict_live_judge=True,
+        backend="huggingface", model_name="Qwen/Qwen2.5-0.5B", device="cpu",
     ),
     executor_backend="process", strict_live_judge=True, allow_offline_mock=False,
 )
